@@ -182,3 +182,33 @@ This synchronization updates the manuscript against verified primary comparator 
 - All prose cross-references in `main.tex` use LaTeX `\ref` (zero hardcoded section/table numbers in prose). Compiled `.aux` numbering for this revision: Table 1 (`tab:lit_comparison`), Section 4.1 (`sec:hq_controls`, Table 4), Section 4.2 (`sec:landcover_native`, Table 5), Section 4.8 (`sec:noise`), Appendix E (`tab:clean_grid_full` is Table E2 in MLST and Table 13 in arXiv). Pre-addendum checklist line/table numbers above remain historical.
 - `QUAFFLE_Journal_2026.zip` is an **internal coauthor/Overleaf handoff package** (zero `papers/references/` PDFs, zero LaTeX build junk). Before any public journal source upload or arXiv submission, strip `MAJOR_COMMENTS_AND_NOTES.md`, `figures/iou_delta_forest_old.png`, compiled PDFs, and `% \TODO` / `% \yirang` / `% ADDRESSED` comments from `main.tex`.
 - Verified local build for this revision (`r3`, after addressing Round 1 and Round 2 reviews from Neon `gemini-4-neon-high` and Opus `claude-opus-5-5-high`): **IOP MLST, 43 pages; arXiv, 37 pages** (`0` errors, `0` undefined citations/references, `0` BibTeX warnings, `0` overfull hboxes). Round 2 fixes resolved Opus's Contributions statistical-test scope placement (Section 1 bullet 2), Neon's nested `\david{...}` macro in Section 5.1, DFC24 Optical/SAR caveat wording, Section 4.2 brickwork/Table 5 stored-core/contrast-hedge wording, and Section 4.8 general-$n_q$ `analytical_depolarizing_counts` documentation. Complete SHA256 inventories and verbatim reviewer reports are recorded under `results/manuscript_literature_sync_20261204/` (`verification.json` and `reviews/`).
+
+---
+
+## 2026-12-04 streamlining addendum: unified diagnostic framing, tightened main body, and lean Anvil checklist
+
+This tightening pass aligns the manuscript directly with **IOP Machine Learning: Science and Technology (MLST)** (primary target) and **Quantum Machine Intelligence** (backup target) around a single coherent negative-result / diagnostic benchmarking narrative, while retiring the stale 10-seed Anvil wishlist.
+
+### Structural and scientific tightening (`main.tex`)
+- **Unified diagnostic framing (Abstract, Sections 1, 2.4, 4, 5, 6):** Compressed the Abstract from ~670 words to **~260 words** (fitting Title, Authors, Abstract, Keywords, and `Submitted to:` cleanly on **Page 1** of IOP MLST), reframed Section 2.4 (`sec:remediation`) and Discussion from "constructive remediation hoping wider circuits win" to "architectural stress tests", and unified Section 5 and Section 6 around the diagnostic null/mixed findings across `legacy` $L=1$, `reupload` $L=2$, and full-16-qubit `HQ-UNet` controls on both DFC24 and bounded native `LandCover.ai`.
+- **Streamlined main body and Appendices A–F:**
+  - Moved the historical 9-seed pre-audit baseline table (`tab:iou`) into **Appendix A** (`Table A1`, paired on a single page with `Table A2` `tab:accauc`).
+  - Led Section 4 directly with the deduplicated full-scale DFC24 table (**Table 2**, `tab:clean_dfc24`, removing its two stale 10-seed placeholder rows so Table 2 contains only verified results), followed by official DFC24 contest positioning (`Li2026DFC24`), concise `sec:cvf` (absorbing `sec:sarpooled`), paired analysis (`Table 3`, `fig:forest`), full-16-qubit HQ controls (`sec:hq_controls`, `Table 4`), bounded native `LandCover.ai` (`sec:landcover_native`, `Table 5`), model size/communication (`sec:size`, `Table 6`), simulation cost (`sec:cost`), and analytical depolarizing noise (`sec:noise`).
+  - Moved the 81-run downscaled $32\times 32$ 4-panel stress-test table (`tab:mini_benchmark`) and its 4-item breakdown to **Appendix F** (`Table F1`), leaving a concise diagnostic summary in Section 4.2 (`sec:quantum`).
+- **Accuracy and typography fixes:**
+  - Corrected the Section 4 DFC24 contest-positioning Dice citation directly beneath `tab:clean_dfc24` from `$0.890$--$0.902$ Optical and $0.880$--$0.881$ SAR` (where `0.880–0.881` had inadvertently cited Pooled Dice) to the exact centralized means in `tab:clean_dfc24`: **`0.891–0.892` Optical and `0.836–0.838` SAR** (3-seed `reupload` suite; `0.899` Optical and `0.773` SAR for 9-seed `legacy`). Also aligned `sec:cvf` Optical IoU gain to `0.803–0.817` (`+0.265` to `+0.278` IoU).
+  - Fixed all 16 remaining `\texttt{--flag}` occurrences to `\texttt{-{}-flag}` so `T1` font encoding renders double hyphens without collapsing them into en-dashes.
+  - Replaced coauthor first-name phrasing (`"Alan's actual profile"`) in `sec:hq_controls` with cluster-neutral wording (`"measured profiling of all four arms under the target cluster allocation"`), removed all em-dashes (`---`) and prohibited phrasing, and verified zero hardcoded table/section numbers.
+
+### Lean active `\anvil{...}` checklist (replacing the retired 10-seed wishlist)
+All 10-seed Anvil wishlist tags (Abstract, Table 2 rows, `tab:hparams`, Section 5.1, qualitative overlay grid, pooled subset disaggregation, and full-scale VRAM telemetry) have been retired. Only **five lean, realistic placeholders** remain in `main.tex`:
+1. **Width-scaling & knockout pilot logs (`sec:impl`, `sec:quantum`, `app:mini`):** Raw per-seed JSON/CSV logs, commit SHA, and launch flags from the completed Purdue Anvil width-scaling and knockout pilot across $n_q \in \{4, 8, 12, 16\}$ and `HQ-UNet` (do not transcribe slide summaries until raw exports are archived).
+2. **Optional 60-epoch full-fit 16-qubit HQ comparison (`sec:hq_controls`):** Remains explicitly unexecuted and launch-gated on measured profiling of all four arms under the target cluster allocation.
+3. **Post-hoc quantized-update IoU retention (`sec:cost`):** Cheap post-hoc check of classical FedAvg `float16` / `int8` update IoU retention on saved DFC24 checkpoints.
+4. **Post-hoc analytical depolarizing damping sweep (`sec:noise`):** Cheap post-hoc `--quantum-damping-eval` sweep at $p \in \{0, 0.1\%, 1\%, 5\%, 10\%\}$ on saved Anvil checkpoints.
+5. **Camera-ready release archive (`Data availability statement`):** Mint Zenodo release DOI for the camera-ready Anvil data archive.
+
+### Verified clean-room builds for this revision
+- **IOP MLST (`main_mlst.pdf`):** **40 pages total** (**28 pages** main body, Introduction starts p. 2, References pp. 29–31, Appendices A–F pp. 32–40); `0` errors, `0` undefined references/citations, `0` BibTeX warnings, `0` overfull hboxes.
+- **IOP MLST camera-ready markup hidden (`\def\HIDEMARKUP{1}`):** **40 pages total**; `0` errors, `0` warnings, `0` overfull hboxes.
+- **arXiv (`main_arxiv.pdf`):** **35 pages total** (**22 pages** main body, References pp. 23–26, Appendices A–F pp. 27–35); `0` errors, `0` undefined references/citations, `0` BibTeX warnings, `0` overfull hboxes.
