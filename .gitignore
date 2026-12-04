@@ -46,5 +46,32 @@ config/cluster.local.*
 HANDOFF.md
 *handoff*.zip
 QUAFFLE_*.zip
-papers/
 plans/
+
+# Local paper archives, historical drafts, and downloaded third-party reference PDFs stay ignored.
+# Only the current journal manuscript source tree under papers/QUAFFLE_Journal_2026/ is tracked.
+papers/*
+!papers/QUAFFLE_Journal_2026/
+papers/QUAFFLE_Journal_2026/*
+!papers/QUAFFLE_Journal_2026/main.tex
+!papers/QUAFFLE_Journal_2026/references.bib
+!papers/QUAFFLE_Journal_2026/MAJOR_COMMENTS_AND_NOTES.md
+!papers/QUAFFLE_Journal_2026/README.md
+!papers/QUAFFLE_Journal_2026/iopart.cls
+!papers/QUAFFLE_Journal_2026/iopart10.clo
+!papers/QUAFFLE_Journal_2026/iopart12.clo
+!papers/QUAFFLE_Journal_2026/iopams.sty
+!papers/QUAFFLE_Journal_2026/iopart-num.bst
+!papers/QUAFFLE_Journal_2026/main_mlst.pdf
+!papers/QUAFFLE_Journal_2026/main_arxiv.pdf
+!papers/QUAFFLE_Journal_2026/figures/
+papers/QUAFFLE_Journal_2026/figures/*
+!papers/QUAFFLE_Journal_2026/figures/exemplars_grid.png
+!papers/QUAFFLE_Journal_2026/figures/iou_delta_forest_paired.png
+!papers/QUAFFLE_Journal_2026/figures/quaffle_architecture.png
+!papers/QUAFFLE_Journal_2026/figures/quaffle_circuits_legacy_vs_reupload.png
+!papers/QUAFFLE_Journal_2026/figures/quaffle_federated.png
+!papers/QUAFFLE_Journal_2026/figures/quantum_circuit.png
+!papers/QUAFFLE_Journal_2026/figures/quantum_circuit_hqunet_G2_L1.png
+!papers/QUAFFLE_Journal_2026/figures/quantum_circuit_hqunet_G4_L1.png
+!papers/QUAFFLE_Journal_2026/figures/quantum_circuit_reupload_L2_nq8.png

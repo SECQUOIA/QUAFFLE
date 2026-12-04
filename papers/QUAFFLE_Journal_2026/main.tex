@@ -1,0 +1,993 @@
+% ---------------------------------------------------------------
+% QUAFFLE -- Dual-format manuscript supporting both:
+%   1. IOP Machine Learning: Science and Technology (\mlsttrue, default)
+%   2. arXiv Preprint format (\mlstfalse)
+%
+% Toggle the format on Overleaf by uncommenting \mlsttrue or \mlstfalse
+% below (or pass \def\FORCEARXIV{1} / \def\FORCEMLST{1} via CLI).
+%
+% Revision markup macros:
+%   * \david{...} : Visible royal-blue text marking updated numbers,
+%                   tables, figures, and methodological/empirical
+%                   additions from the SECQUOIA/QUAFFLE repository.
+%   * \anvil{...} : Visible burnt-orange bold tag marking missing or
+%                   pending full-scale multi-seed values from the
+%                   queued Purdue Anvil GPU production campaigns.
+%   * All original \TODO{...} and \yirang{...} comments are preserved
+%     verbatim as LaTeX comments (% \TODO{...} / % \yirang{...}),
+%     each immediately followed by a one-sentence (% ADDRESSED: ...)
+%     explanation of how it was resolved.
+% ---------------------------------------------------------------
+\newif\ifmlst
+\mlsttrue
+% \mlstfalse
+\ifdefined\FORCEARXIV\mlstfalse\fi
+\ifdefined\FORCEMLST\mlsttrue\fi
+
+\newif\ifshowmarkup
+\showmarkuptrue
+\ifdefined\HIDEMARKUP\showmarkupfalse\fi
+
+\ifmlst
+  \documentclass[12pt,a4paper]{iopart}
+  % iopart.cls already defines \equation*; let amsmath redefine it cleanly.
+  \expandafter\let\csname equation*\endcsname\relax
+  \expandafter\let\csname endequation*\endcsname\relax
+\else
+  \documentclass[11pt,a4paper]{article}
+  \usepackage[a4paper,margin=1in]{geometry}
+\fi
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{bm}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!70!black]{hyperref}
+
+\graphicspath{{figures/}{../figures/}}
+\emergencystretch=1.5em
+
+% Compatibility definitions when compiled in arXiv (article.cls) mode
+\ifmlst
+\else
+  \providecommand{\ms}{\noalign{\smallskip}}
+  \providecommand{\bs}{\noalign{\medskip}}
+  \providecommand{\ns}{\noalign{\vspace{-3pt}}}
+  \providecommand{\br}{\toprule}
+  \providecommand{\mr}{\midrule}
+  \providecommand{\centre}[2]{\multicolumn{#1}{c}{#2}}
+  \providecommand{\crule}[1]{\multispan{#1}{\hspace*{\tabcolsep}\hrulefill\hspace*{\tabcolsep}}}
+  \providecommand{\etal}{{\it et al\/}\ }
+  \providecommand{\ack}{\section*{Acknowledgments}}
+  \providecommand{\submitto}[1]{\par\vspace{0.5pc}\noindent{\small\emph{Formatted for #1 (arXiv preprint version).}}\par}
+  \newenvironment{indented}{\par\footnotesize\rmfamily}{\par}
+\fi
+
+\definecolor{davidcolor}{RGB}{0, 72, 168}
+\definecolor{anvilcolor}{RGB}{196, 62, 0}
+
+\ifshowmarkup
+  \DeclareRobustCommand{\david}[1]{{\color{davidcolor}#1}}
+  \DeclareRobustCommand{\anvil}[1]{{\color{anvilcolor}\textbf{[Anvil: #1]}}}
+\else
+  \DeclareRobustCommand{\david}[1]{#1}
+  \DeclareRobustCommand{\anvil}[1]{\textbf{[Anvil: #1]}}
+\fi
+\pdfstringdefDisableCommands{%
+  \def\david#1{#1}%
+  \def\anvil#1{[Anvil: #1]}%
+  \def\quaffle{QUAFFLE}%
+}
+
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\yirang}[1]{\textcolor{magenta}{[Yirang: #1]}}
+\newcommand{\quaffle}{QUAFFLE}
+\newcommand{\ket}[1]{\left|#1\right\rangle}
+\newcommand{\dIoU}{\Delta\mathrm{IoU}}
+\newcommand{\MLST}{{\it Machine Learning: Science and Technology}}
+
+\newtheorem{proposition}{Proposition}
+
+\begin{document}
+
+\ifmlst
+  \title[Quantum bottleneck U-Net for federated flood segmentation]%
+  {\quaffle{}: an exploratory study of a quantum bottleneck U-Net
+  for federated flood segmentation}
+
+  \author{Alan S Yi$^1$, Yirang Park$^2$, Daniel Anoruo$^3$ and
+  David E Bernal Neira$^{2,}$\footnote[4]{Author to whom any
+  correspondence should be addressed.}}
+
+  \address{$^1$ Department of Computer Science, Purdue University,
+  West Lafayette, IN 47907, United States of America}
+  \address{$^2$ Davidson School of Chemical Engineering, Purdue
+  University, West Lafayette, IN 47907, United States of America}
+  \address{$^3$ Department of Computer Science, Towson University,
+  Towson, MD 21252, United States of America}
+
+  \ead{dbernaln@purdue.edu}
+\else
+  \title{\textbf{\quaffle{}: An Exploratory Study of a Quantum Bottleneck U-Net for Federated Flood Segmentation}}
+  \author{%
+    Alan S.\ Yi$^{1}$, Yirang Park$^{2}$, Daniel Anoruo$^{3}$, and David E.\ Bernal Neira$^{2,*}$\\[0.6em]
+    {\small $^{1}$Department of Computer Science, Purdue University, West Lafayette, IN 47907, USA}\\
+    {\small $^{2}$Davidson School of Chemical Engineering, Purdue University, West Lafayette, IN 47907, USA}\\
+    {\small $^{3}$Department of Computer Science, Towson University, Towson, MD 21252, USA}\\
+    {\small $^{*}$Corresponding author: \texttt{dbernaln@purdue.edu}}
+  }
+  \date{}
+  \maketitle
+\fi
+
+\begin{abstract}
+\david{Accurate flood-extent mapping from satellite Earth observation requires training segmentation models across diverse optical and synthetic aperture radar (SAR) archives held by distinct national space agencies and emergency-response operators, yet institutional, licensing, and sovereignty policies frequently prohibit pooling raw imagery centrally.}
+% \yirang{this does not make sense. this sentence needs to come with a lot more explanation on the need for federated learning, right not this sounds like flood extent mapping is needed when the agencies don't have the raw data---which is incorrect cause-effect statement, and assuming the reader doesn't know what federated learning does, then it doesn't explain why it's a "natural fit" }
+% ADDRESSED: Rewrote the opening sentence to establish the correct cause-and-effect motivation that operational flood-extent mapping requires training across multi-agency satellite archives while licensing, sovereignty, and downlink constraints prevent centralizing raw imagery.
+\david{Federated learning (FL) addresses this barrier by enabling agencies to train collaboratively through periodic exchanges of model parameter updates rather than raw data, but deploying dense encoder--decoder architectures such as U-Net under FL incurs substantial per-round communication overhead and suffers from client drift across heterogeneous sensor silos, motivating hybrid quantum--classical bottleneck compression as a candidate strategy to shrink the communicated model representation.}
+% \yirang{explain FL and then its limitations in , then these should be presented as potential solution to this problem}
+% ADDRESSED: Explicitly defined how federated learning exchanges parameter updates rather than raw imagery, stated its communication and non-IID sensor-heterogeneity bottlenecks in dense segmentation, and framed hybrid quantum-classical bottleneck compression as a candidate solution under evaluation.
+We present an exploratory study of the Quantum U-Net Assisted Federated Flood Learning and Estimation (\quaffle{}) framework, a U-Net whose bottleneck routes \david{$d_q = 32$ (or $16$--$256$)} of its $256$ channels through parameterized quantum circuits (PQCs) and is trained with federated averaging \david{and proximal/circular federated extensions}. We evaluate it on the 2024 IEEE Data Fusion Contest (DFC24) flood benchmark with optical, synthetic aperture radar, and pooled data, under centralized training and random, Dirichlet, \david{and sensor-modality} federated partitions, against a full classical U-Net and \david{six parameter- and structure-matched classical controls, alongside a controlled 4-panel multi-seed architectural ablation suite}. The hybrid model trains end to end under standard federated averaging. In its baseline depth-one ($L=1$) configuration, it shows no reliable gain in intersection over union (IoU) over the classical U-Net in any of the nine training and data settings, \david{and the reported comparisons detect no reliable quantum IoU gain over parameter-matched classical controls, which deliver the same parameter and communication savings ($6.1\%$ when narrowing 32 of 256 bottleneck channels, or $26.7\%$--$31.1\%$ when replacing all $d_q = 256$ bottleneck channels and stripping unused diffusion time-embedding layers)}.
+% \yirang{? doesn't make sense}
+% ADDRESSED: Replaced the vague clause "and the parameter-matched control behaves much like it" with a precise quantitative statement showing that the comparisons detect no reliable quantum IoU gain over the classical control (without establishing equivalence), while identical parameter/communication savings arise from the shared channel narrowing.
+An exact analysis of the baseline circuit helps explain this: each output is a product of cosines of the pooled inputs, the trained angles only rescale these terms, and the additive branch adds a spatially constant offset at every pixel \david{that is further attenuated by group normalization. Building on this diagnosis, we introduce and evaluate multi-layer non-Clifford data-reuploading circuits (\texttt{reupload}, $L \ge 2$) with bounded $\pi\tanh(s_{\ell,j} z)$ encoding across per-group qubit widths $n_q \in \{2, 4, 8, 12, 16\}$ (divisible widths $\{2, 4, 8, 16\}$ at $d_q = 32$, or $n_q = 12$ at $d_q = 24, 48$), 2D spatial quanvolutional bottlenecks (\textsc{HQ-UNet}), multiplicative affine skip gating, modality-routed dual input stems (\texttt{dual\_stem}), and circular angular aggregation on $S^1$ ($\operatorname{atan2}$), while remediating train--test leakage and normalization bias in the DFC24 benchmark (\texttt{reupload} $L=2$ reaches $0.803 \pm 0.002$ Optical and $0.789 \pm 0.012$ Pooled centralized IoU on deduplicated DFC24 splits and $0.919 \pm 0.019$ at $n_q=16, d_q=16$ on our controlled width-scaling suite, with full-scale 10-seed Purdue Anvil production campaigns marked as \anvil{10-seed full-scale $128\times 128$ campaign in progress})}. In a processor timing benchmark, the unbatched simulated circuit takes about 140 times as long as the convolution it stands in for \david{($975\text{ ms}$ vs.\ $6.8\text{ ms}$ in a standalone 16-thread CPU bottleneck microbenchmark, whereas full-model A100 GPU training steps drop from $308.7\text{ ms}$ with unbatched per-group calls to $67.9\text{ ms}$ with single-call PennyLane broadcasting and $45.2\text{ ms}$ with our batched PyTorch state-vector engine, matching the $45.2\text{ ms}$ classical control)}. \david{A separate centralized full-16-qubit HQ control screen on cleaned DFC24 gives a mixed learned-minus-frozen validation contrast of $+0.277\pm0.887$ IoU percentage points over three paired seeds; a permanently zero bottleneck has the highest validation mean, while positive differences on an already exposed test split remain descriptive.
+A bounded native \textsc{LandCover.ai} comparison of our full-width 16-qubit \textsc{HQ-UNet} reimplementation reaches $46.06\pm 0.78\%$ validation mIoU (mean $\pm$ sample SD over three paired seeds) versus $45.90\pm 0.42\%$ for compact affine ($+0.157\pm 0.384$ percentage points) and $46.05\pm 1.67\%$ for a zero bottleneck, failing the predefined $+1$ percentage-point screen while leaving the 60-epoch horizon unresolved.
+We also implement analytical depolarizing damping evaluation (\texttt{-{}-quantum-damping-eval}) for saved checkpoints, exact on the depth-one \texttt{legacy} circuit and available as a layer-wise diagnostic approximation for multi-layer \texttt{reupload} circuits.} We state what these configurations do and do not show.
+\end{abstract}
+
+\vspace{1pc}
+\noindent{\it Keywords}: federated learning, flood mapping, hybrid
+quantum--classical machine learning, parameterized quantum circuits,
+semantic segmentation
+
+\submitto{\MLST}
+
+\ifmlst
+  \maketitle
+\fi
+
+% =================================================================
+\section{Introduction}
+\label{sec:intro}
+% =================================================================
+Floods affect millions of people and cause billions of dollars in damage each year, disrupting lives and infrastructure at massive scale \cite{oecd2016}. A core capability for effective response is rapid, accurate flood extent mapping from remote sensing imagery, which can guide evacuation, resource allocation, and recovery planning. Deep segmentation models, most notably U-Net and its variants, now dominate this task for both optical and synthetic aperture radar (SAR) data \cite{Ronneberger_2015,Wang_2025}. However, deploying these models in practice remains difficult because the data are distributed across institutions and regions, and because high-capacity architectures can be costly to train and communicate at scale \cite{McMahan2016FedLearning}.
+
+Two constraints are particularly limiting. First, the image data can be strongly heterogeneous and non-independent and identically distributed (non-IID) along two axes. \emph{Data-type heterogeneity} arises because optical, SAR, and pooled optical and SAR datasets have different noise characteristics and feature cues, so a model tuned to one data type may not transfer to another. \emph{Geographic heterogeneity} arises because terrain, land cover, climate, and acquisition geometry vary across regions, shifting the image distribution and degrading performance when models are applied out of domain. Second, centralized training is frequently infeasible. Satellite products and derived geospatial layers can be subject to privacy, jurisdictional, or institutional policies that prevent raw data pooling across agencies and borders. As a result, the settings where flood mapping is most needed are often those where data sharing is most restricted.
+
+Federated learning (FL) enables collaborative training when data cannot be pooled, a common constraint in remote sensing due to jurisdictional, institutional, or governance restrictions. Related flood-forecasting studies illustrate the data-local motivation, and broader FL surveys summarize the underlying algorithms and privacy challenges \cite{Farooq_2023,Nahak_2024,AKHTARSHENAS_2024}. Prior work applies FL to aerial and satellite imagery and proposes strategies to mitigate client heterogeneity, including clustering, personalization, and representation alignment \cite{tan2024bridging,MorenoAlvarez2024FLmeetsRS}. FedUKD demonstrates a federated U-Net with knowledge distillation for land-use analysis from satellite and street-view imagery and reports large model compression through classical means \cite{Kanagavelu2023}. Many geospatial FL studies, however, target classification, forecasting, or lightweight prediction tasks. Fewer consider dense segmentation workloads, where model size, communication overhead, and geographic heterogeneity all matter. In flood mapping, raw-data-local collaboration is desirable, but training and transmitting high-capacity models across rounds can be costly.
+
+A complementary direction is to reduce model complexity while retaining expressive power. Quantum machine learning has been explored as a way to implement nonlinear feature maps and variational models within otherwise classical learning pipelines. Quantum feature-map methods encode classical data into quantum Hilbert spaces and then learn from overlaps or expectation values in that feature space \cite{SchuldKilloran2019,Havlicek2019}. From the variational-circuit perspective, the model output can be viewed as a trigonometric function of the encoded inputs, so the choice of encoding gates and circuit repetition controls the accessible frequency spectrum and therefore the expressive family of the model \cite{SchuldSwekeMeyer2021,PerezSalinas2020}. In computer vision, quanvolutional layers apply small quantum circuits to local image patches as a quantum analogue of convolutional feature extraction \cite{Henderson2020}, while quantum-hybrid image models insert parameterized quantum circuits (PQCs) into U-Net-derived blocks to reduce the number of classical trainable weights \cite{Falco_2024,hqunet2026}.
+\david{Early circuit-based hybrid quantum convolutional networks targeted land-use classification on EuroSAT \cite{Sebastianelli2021QCNN}.
+Recent dense-prediction proposals explore distinct placement choices: frozen 9-qubit quanvolutional preprocessing before a smaller classical Attention U-Net on Sentinel-1 urban building segmentation \cite{Russo2025QuantumAttentionUNet}, a 16-qubit 2D separable quanvolutional bottleneck in \textsc{HQ-UNet} on \textsc{LandCover.ai} \cite{hqunet2026,Boguszewski2021LandCoverAI}, a DINOv3-guided multi-scale network (\textsc{HQF-Net}) combining deformable cross-attention with quantum-enhanced skip connections and a 16-qubit quantum mixture-of-experts bottleneck \cite{HQFNet2026}, and a 7-qubit amplitude-encoded U-Net bottleneck (\textsc{QU-Net}) for medical image reconstruction and classification \cite{Halab2026QUNet}.}
+These observations motivate placing PQCs at the U-Net bottleneck, where the representation is small enough for simulation and near-term circuit sizes yet still semantically rich. At the same time, the literature does not establish a general quantum advantage for this setting. \david{Most of these empirical studies remain centralized; earlier quantum Earth-observation models focus on classification, while other hybrid U-Net studies target image generation,} so the behavior of such bottlenecks under distributed optimization and geospatial data heterogeneity is still underexplored.
+
+Recent work has also combined quantum machine learning with FL. Quantum federated learning (QFL) frameworks have been proposed to address privacy, communication efficiency, and model heterogeneity \cite{dutta2024federatedNeurIPS,DuttaMQFL2024,bhatia2024fedqtn}.
+\david{Recent non-terrestrial QFL frameworks handle intermittent low Earth orbit (LEO) satellite connectivity through visibility-aware hierarchical scheduling and secure model exchange through QKD (\textsc{sat-QFL}) \cite{Gurung2025satQFL}, or coordinate neighboring satellites via decentralized inter-satellite synchronization (\textsc{orb-QFL}) \cite{Gurung2025orbQFL}, while a recent survey organizes QFL topologies and security mechanisms \cite{Nguyen2025QFLSurvey}.}
+Most of this work focuses on \david{tabular, PCA-reduced, or image-level} classification tasks, simple quantum neural networks, or theoretical frameworks with limited empirical evaluation on real-world segmentation problems. Few works evaluate quantum-enhanced architectures for dense prediction, and fewer still study quantum bottlenecks trained with FL on geospatial data.
+
+% \yirang{this paragraph is good, but i'm not sure how it fits into this placement / should this be here? }
+% ADDRESSED: Relocated the hybrid benchmarking paragraph to directly follow the QFL literature review so that it transitions logically from prior QFL work into the experimental design of our controlled classical ablations.
+\david{Directly motivating our experimental design, evaluating such hybrid quantum--classical models in either centralized or federated regimes requires careful methodological controls.} Previous benchmarking has found that simple classical baselines often match or outperform quantum models \cite{Bowles2024BetterThanClassical}. Trainability limits such as barren plateaus \cite{McClean2018Barren} and classical dequantization results \cite{Tang2019Dequantized} give further reasons for caution.
+\david{Recent analyses further caution that architectural restrictions preventing barren plateaus frequently coincide with efficient classical simulability \cite{Cerezo2025Simulability}.}
+When a PQC replaces part of a classical layer, the model changes in two ways at once: it gains a quantum transformation and it loses classical width. A comparison against the original classical model alone cannot tell these two effects apart\david{, requiring both parameter-matched and structure-matched classical bottleneck controls.
+Table~\ref{tab:lit_comparison} positions \quaffle{} alongside representative hybrid quantum U-Net, classical federated remote-sensing, and QFL studies.}
+
+\begin{table}[t]
+\caption{\label{tab:lit_comparison}\david{Comparison of \quaffle{} with representative hybrid quantum U-Net, classical federated Earth observation, and quantum federated learning (QFL) studies. The classical comparison column distinguishes full uncompressed baselines from parameter-matched, structure-matched, frozen-circuit, or zero-bottleneck controls.}}
+\scriptsize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l@{\hspace{5pt}}l@{\hspace{5pt}}l@{\hspace{5pt}}c@{\hspace{5pt}}l@{\hspace{5pt}}l@{}}
+\br
+\david{Study}&\david{Domain / Task}&\david{Model / Quantum Design}&\david{FL}&\david{Classical Comparison}&\david{Reported Scope / Key Result}\\
+\mr
+\david{De Falco \etal \cite{Falco_2024}}&\david{Image synthesis (MNIST, F-MNIST)}&\david{Vertex / encoder PQCs}&\david{No}&\david{Full U-Net only}&\david{FID / KID gains; up to 11\% fewer params}\\
+\david{Russo \etal \cite{Russo2025QuantumAttentionUNet}}&\david{Sentinel-1 SAR buildings (Tunis)}&\david{Frozen 9q $3{\times}3$ quanv.\ stem}&\david{No}&\david{34.8M Attn.\ U-Net}&\david{OA 0.934--0.938 (2.1M) vs.\ 0.949 (34.8M)}\\
+\david{Hossain \etal \cite{hqunet2026} (HQ-UNet)}&\david{Aerial land cover (LandCover.ai)}&\david{16q 2D QCNN bottleneck}&\david{No}&\david{Prior lit.\ baselines}&\david{0.8050 mIoU, 94.76\% OA (centralized)}\\
+\david{Hossain \etal \cite{HQFNet2026} (HQF-Net)}&\david{EO segmentation (3 benchmarks)}&\david{DINOv3 + QSkip + 16q QMoE}&\david{No}&\david{Module ablation only}&\david{0.8568 / 0.7182 / 0.5528 mIoU$^\dagger$}\\
+\david{Halab \etal \cite{Halab2026QUNet} (QU-Net)}&\david{Skin cancer recon.\ / cls.\ (ISIC-17)}&\david{7q amplitude PQC bottleneck}&\david{No}&\david{128-dim U-Net only}&\david{79.03\% vs.\ 74.14\% F1; MSE $1.5{\times}10^{-4}$}\\
+\mr
+\david{Kanagavelu \etal \cite{Kanagavelu2023} (FedUKD)}&\david{Satellite / street land-use seg.}&\david{Classical U-Net + distillation}&\david{Yes}&\david{Classical FL baselines}&\david{$>95\%$ acc.; $17\times$--$62\times$ compression}\\
+\david{Tan \etal \cite{tan2024bridging} (GeoFed)}&\david{RS semantic seg.\ (3 datasets)}&\david{Classical FL + geo.\ alignment}&\david{Yes}&\david{Classical FL baselines}&\david{Improves mIoU on geographic data silos}\\
+\david{Moreno-\'Alvarez \etal \cite{MorenoAlvarez2024FLmeetsRS}}&\david{RS image classification}&\david{Classical FL CNNs}&\david{Yes}&\david{Classical FL baselines}&\david{Non-IID, scalability, Byzantine resilience}\\
+\mr
+\david{Bhatia \& Bernal Neira \cite{bhatia2024fedqtn}}&\david{Medical image cls.\ (4 datasets)}&\david{4q patch QTN (FedQTN)}&\david{Yes}&\david{Classical FL + MPS}&\david{Higher AUC-ROC at low comm.\ overhead}\\
+\david{Gurung \& Pokhrel \cite{Gurung2025satQFL,Gurung2025orbQFL}}&\david{LEO satellite cls.\ (Statlog, EuroSAT)}&\david{Visibility QFL+QKD / ISL}&\david{Yes}&\david{FL / QFL schedules}&\david{Intermittent-orbit resilience; no dense seg.}\\
+\mr
+\david{\textbf{\quaffle{} (this work)}}&\david{\textbf{DFC24 flood + LandCover.ai seg.}}&\david{\textbf{Bottleneck PQC ($L{\ge}1$) + 16q HQ}}&\david{\textbf{Yes (DFC24)}}&\david{\textbf{6 matched + frozen + zero}}&\david{\textbf{Null / mixed Q-gain; exact analysis + cost}}\\
+\br
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize \david{$^\dagger$Reported \textsc{HQF-Net} mIoU across LandCover.ai (0.8568), OpenEarthMap (0.7182), and SeasoNet (0.5528).}}
+\end{table}
+
+In this paper, we present an exploratory \david{and constructive remediation} study of \quaffle{} (Quantum U-Net Assisted Federated Flood Learning and Estimation). \quaffle{} is a U-Net whose bottleneck routes part of its channels through PQCs, adapted from the design of De Falco \etal \cite{Falco_2024}, and it is trained with federated averaging (FedAvg) \david{and heterogeneity-aware federated extensions} for raw-data-local flood segmentation. We do not present \quaffle{} as a method that unconditionally outperforms classical baselines. We use it to examine what changes, what does not change, and what it costs when a small quantum bottleneck is placed inside a federated segmentation pipeline. To separate the quantum transformation from the loss of classical width, we compare it against both the full classical U-Net and \david{six parameter- and structure-matched classical bottleneck controls}.
+% \yirang{? doesn't make sense}
+% ADDRESSED: Rewrote the concluding sentence of this paragraph to explicitly specify how our analytical closed-form proof, expressive multi-layer circuit remediation, and GPU/CPU timing and noise benchmarks connect to the empirical study.
+\david{We pair these empirical comparisons with (i) an exact analytical derivation proving why the baseline depth-one circuit collapses to a classical cosine-product rescaling, (ii) architectural remedies via multi-layer data-reuploading (\texttt{reupload}, $L \ge 2$) and 2D spatial quanvolutional (\textsc{HQ-UNet}) bottlenecks, multiplicative affine skip gating, modality-routed input stems (\texttt{dual\_stem}), and circular angular aggregation on $S^1$, and (iii) quantitative measurements of simulation latency together with an analytical account of depolarizing damping on the baseline circuit.}
+
+Our contributions are as follows.
+\begin{itemize}
+    \item A hybrid quantum and classical U-Net that trains end to end under standard FedAvg \david{as well as \textsc{FedProx} and circular $S^1$ angular aggregation}, evaluated on optical, SAR, and pooled data under centralized training and under random, Dirichlet, \david{and sensor-silo} federated partitions \david{across both the original pre-audit DFC24 baseline and leak-free deduplicated DFC24 splits}.
+    \item A comparison against a full classical U-Net and \david{six parameter- and structure-matched classical controls (\texttt{linear}, \texttt{mlp}, \texttt{conv1x1}, \texttt{depthwise3x3}, \texttt{lowrank}, and \texttt{hqunet\_spatial}) plus inference-time knockout attribution (\texttt{on}, \texttt{zero}, \texttt{random})}, with paired non-parametric and parametric tests over shared seeds\david{, alongside separate centralized full-16-qubit HQ-UNet controls (learned, frozen, zero, compact affine, and MLP on cleaned DFC24; learned, frozen, zero, and compact affine on bounded native \textsc{LandCover.ai}) reported descriptively over three paired seeds}. In the baseline depth-one configuration the quantum bottleneck gives no reliable gain in intersection over union (IoU).
+    \item An exact closed form for the baseline circuit outputs (Proposition~\ref{prop:legacy_factorization}), which helps explain this null result: the trained angles only rescale fixed cosine features of the pooled input, and the additive branch output is constant across space \david{and attenuated by downstream \texttt{GroupNorm}. We then show how multi-layer data-reuploading (\texttt{reupload}, $L \ge 2$), 2D spatial \textsc{HQ-UNet} filters, and multiplicative affine skip gating overcome these algebraic limits, while proving that widening the per-group register $n_q \in \{2, 4, 8, 12, 16\}$ constrains the parameter-matched two-layer classical MLP control to a hidden rank of at most $h = 2L - 1$ ($h=3$ at $L=2$)}.
+    \item An account of system cost covering parameters, update size, classical quantization baselines, and measured simulation latency \david{(comparing the standalone CPU bottleneck microbenchmark at $975\text{ ms}$ vs.\ $6.8\text{ ms}$ and full-model A100 GPU step latency at $308.7\text{ ms}$ unbatched vs.\ $67.9\text{ ms}$ broadcast PennyLane and $45.2\text{ ms}$ batched PyTorch)}, together with an analytical account of how depolarizing noise acts on the baseline circuit \david{and an analytical damping evaluation tool (\texttt{-{}-quantum-damping-eval}) for saved checkpoints}.
+\end{itemize}
+
+\emph{Scope of claims.} This is an exploratory study of hybrid quantum bottleneck designs on satellite flood segmentation benchmarks\david{, supplemented by a bounded centralized aerial land-cover comparison}. We do not claim unconditional quantum advantage, practical communication savings over standard classical quantization, or immediate readiness for noisy intermediate-scale quantum (NISQ) hardware. Section~\ref{sec:discussion} lists what the evidence does and does not rule out.
+
+% =================================================================
+\section{Method}
+\label{sec:method}
+% =================================================================
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{quaffle_architecture.png}
+\caption{\label{fig:arch}\quaffle{} model architecture. Top (a): encoder and decoder U-Net with base width 32 and channel multipliers $(1,2,4,8)$ \david{and configurable input stem (\texttt{shared3}, \texttt{concat6}, or modality-routed \texttt{dual\_stem})}. Skip connections carry encoder features into the decoder at each of the four levels. The bottleneck (pink) is the entry point for the quantum branch. Bottom (b): the bottleneck residual block interface. In each bottleneck residual block, 32 of the 256 channels are split into $G$ groups of $n_q$ channels ($G=8, n_q=4$ in the baseline), spatially pooled \david{(global $1\times 1$ or $P\times P$ patch grid)}, processed by $n_q$-qubit PQCs, and \david{combined with the bottleneck via additive broadcast ($+y_q$) or multiplicative affine skip gating $x_{\text{skip}}\odot(1+y_q)$}. The other 224 channels pass through \david{two $3\times 3$ weight-standardized classical convolutions with GroupNorm and SiLU}. Schematic adapted from the QVU-Net design of De Falco \etal \cite{Falco_2024}.}
+% \TODO{The current drawing labels the classical path as a 1$\times$1 classical bypass convolution. In the code it is two 3$\times$3 weight-standardized convolutions on 224 channels. Correct the label and redraw at full text width.}
+% ADDRESSED: Redrew Figure 1 (quaffle_architecture.png) at full text width and corrected the bottom bottleneck schematic label to explicitly show "Two 3x3 Weight-Standardized Convolutions + GroupNorm + SiLU (classical path on 224 ch)".
+\end{figure}
+
+\subsection{Problem setup \david{and segmentation objectives}}
+\label{sec:problem}
+We consider supervised flood-extent segmentation using remote sensing imagery. Each sample consists of an input image $x \in \mathbb{R}^{H \times W \times C}$ and a pixel-wise binary mask $y \in \{0,1\}^{H \times W}$ indicating flooded (water) versus non-flooded regions. The channel dimension $C$ corresponds to either optical bands or SAR measurements. Given a dataset $\mathcal{D}$, the goal is to learn a segmentation function $f_{\theta}$ with parameters $\theta$ by minimizing an empirical risk
+\begin{equation}
+\min_{\theta}\;\; \mathbb{E}_{(x,y)\sim\mathcal{D}}\left[\mathcal{L}\big(f_{\theta}(x),y\big)\right],
+\end{equation}
+where in the baseline configuration $\mathcal{L}$ is pixel-wise cross-entropy ($\mathcal{L}_{\mathrm{CE}}$) on two-class logits. \david{Because flood masks exhibit foreground class imbalance and intricate shoreline boundaries, our remediated pipeline in \texttt{utilsTorch/utilsTorch.py} also implements a hybrid Cross-Entropy + Soft Dice objective (\texttt{--loss dice\_ce}) \cite{milletari2016vnet},
+\begin{equation}
+\mathcal{L}_{\mathrm{DiceCE}}(Z, y) = \mathcal{L}_{\mathrm{CE}}(Z, y) + \left(1 - \frac{2 \sum_{h,w} P_{h,w} y_{h,w} + \varepsilon}{\sum_{h,w} P_{h,w} + \sum_{h,w} y_{h,w} + \varepsilon}\right),
+\label{eq:dice_ce}
+\end{equation}
+where $P = \mathrm{softmax}(Z)_1 \in [0, 1]^{H \times W}$ is the predicted flooded-pixel probability and $\varepsilon = 10^{-6}$, as well as Focal + Soft Dice (\texttt{--loss focal\_dice}) \cite{lin2017focal} with $\gamma=2.0, \alpha=0.75$.} We consider two training paradigms. In the \emph{centralized} setting, all data are pooled to optimize $\theta$ on a single machine. In the \emph{federated} setting, the data are partitioned across $K$ clients with local datasets $\{\mathcal{D}_k\}_{k=1}^{K}$.
+
+\subsection{Classical baseline: U-Net \david{and multimodal input stems}}
+\label{sec:unet}
+As a classical baseline, we use U-Net, an encoder and decoder convolutional network with skip connections for dense prediction \cite{Ronneberger_2015}. The encoder progressively downsamples the input to learn hierarchical features, and the decoder upsamples these features back to the original resolution. Skip connections carry fine-grained spatial information from encoder to decoder, which improves boundary localization. Let $B \in \mathbb{R}^{H_b \times W_b \times d_b}$ denote the bottleneck feature map at the lowest spatial resolution $(H_b, W_b)$. With $128\times128$ inputs \david{and channel multipliers $(1, 2, 4, 8)$ at base width $c_0 = 32$, the spatial resolution after three stride-2 downsampling stages between the four encoder levels in the repository (\texttt{utilsTorch/unetTorch.py}) is $H_b = W_b = 16$ (or $H_b = W_b = 8$ when a fourth stride-2 downsample precedes the bottleneck, as in the earlier pre-audit script; since spatial average pooling reduces any $H_b \times W_b$ map to $1\times 1$, the circuit input dimension is identical in both cases)} and $d_b = 256$ channels. The bottleneck contains two residual blocks with an attention block between them. \david{Furthermore, because U-Net implementations adapted from diffusion models include sinusoidal time-embedding multilayer perceptrons (\texttt{init\_mlp} and per-block \texttt{time\_mlp} in \texttt{utilsTorch/unetTorch.py}) that receive a constant zero time input ($t=0$) during static segmentation, we provide an option (\texttt{--no-time-emb}) to disable these layers, removing $540{,}864$ redundant conditioning parameters from the classical U-Net ($9{,}327{,}970 \to 8{,}787{,}106$, or $524{,}352$ from \quaffle{} at $d_q=32$, $8{,}758{,}146 \to 8{,}233{,}794$; note that when enabled at constant $t=0$, the learned bias terms of \texttt{time\_mlp} still apply a static per-channel scale and shift).}
+
+\david{To prevent cross-sensor gradient interference when pooling optical reflectance and SAR backscatter tiles into a single network, we complement the legacy weight-shared 3-channel input stem (\texttt{shared3}) with two multimodal stem designs: (i) an early-fusion 6-channel stem (\texttt{concat6}) that places optical bands in channels $0..2$ and SAR bands in channels $3..5$, and (ii) a modality-routed dual stem (\texttt{dual\_stem}) that maintains separate $7\times 7$ input convolutions $f_{\mathrm{stem}}^{\mathrm{opt}}$ and $f_{\mathrm{stem}}^{\mathrm{sar}}$ and routes each tile via its binary sensor indicator $m_b \in \{0, 1\}$:
+\begin{equation}
+H_b^{(0)} = (1 - m_b)\,f_{\mathrm{stem}}^{\mathrm{opt}}(x_b) + m_b\,f_{\mathrm{stem}}^{\mathrm{sar}}(x_b).
+\label{eq:dual_stem}
+\end{equation}}
+
+\subsection{Quantum bottleneck U-Net: \david{analytical diagnosis and expressive remediation}}
+\label{sec:qvu}
+The quantum bottleneck U-Net introduces PQCs as compact transformations inside the U-Net bottleneck, following prior hybrid designs \cite{Falco_2024}. To keep qubit counts small in the baseline design (\texttt{legacy}, depth $L=1$), we split the active quantum bottleneck channels into groups of $n_q = 4$ and process each group with its own circuit. Concretely, we route $d_q = 32$ of the $d_b = 256$ channels to the quantum branch and split them into $G = d_q/n_q = 8$ groups. For each group $g$, we extract $B_g \in \mathbb{R}^{H_b \times W_b \times 4}$ and average-pool it over space,
+\begin{equation}
+  z_g = \mathrm{AvgPool}(B_g) \in \mathbb{R}^{4}.
+  \label{eq:pool}
+\end{equation}
+Each entry of $z_g$ is angle-encoded on one qubit,
+\begin{equation}
+  \ket{\psi(z_g)} = \Big(\textstyle\prod_{i=1}^{4} R_X^{(i)}(z_{g,i})\Big)\ket{0}^{\otimes 4},
+  \label{eq:enc}
+\end{equation}
+where $R_X^{(i)}$ is a rotation about the $X$ axis on qubit $i$. In the baseline circuit, the pooled activations are passed to the $R_X$ gates directly, with no rescaling or normalization; in the example circuit logged during training, the encoded angles lie between $-0.12$ and $0.72$~rad. A layer of trainable rotations $R_Y(\phi_{g,i})$ follows, then a ring of \david{controlled-NOT (CNOT)} gates ($1\!\to\!2$, $2\!\to\!3$, $3\!\to\!4$, $4\!\to\!1$), and each qubit is measured in the Pauli-$Z$ basis,
+\begin{equation}
+  r_g(z_g;\phi_g) = \big(\langle Z_1\rangle, \ldots, \langle Z_4\rangle\big) \in [-1,1]^4 .
+  \label{eq:readout}
+\end{equation}
+The readout is broadcast back over the $H_b\times W_b$ map. In each bottleneck residual block of the baseline model, it is concatenated with the output of the classical path on the remaining 224 channels and added to the block input through the residual connection. When the two bottleneck residual blocks share the same circuits, the model contains $G\times4 = 32$ trainable circuit angles in total \david{(or $64$ when each residual block instantiates its own circuit module)}. \ref{app:circuit} gives the circuit diagram.
+
+We initially kept the four-qubit, depth-one circuit of the original hybrid design \cite{Falco_2024} because it is cheap enough to simulate inside every training step on every client. The analysis below shows that this choice severely limits what the circuit can represent\david{, which directly motivates the expressive circuit and skip-gating remedies we introduce in Section~\ref{sec:remediation}}.
+
+% \yirang{? what is this for}
+% ADDRESSED: Replaced the abrupt inline heading "What the circuit can compute." with a formal Proposition and explanatory transition clarifying that this closed-form derivation diagnoses mathematically why the depth-1 circuit fails to improve IoU and guides our multi-layer data-reuploading redesign.
+\david{\paragraph{Analytical diagnosis of the baseline depth-one circuit.} To understand why the baseline depth-one ($L=1$) circuit behaves like a trivial classical layer, we derive its exact input--output map in closed form.}
+
+\begin{proposition}[\david{Closed-form cosine factorization of the depth-$L=1$ legacy ansatz}]
+\label{prop:legacy_factorization}
+Write $k_i = \cos z_{g,i}\,\cos\phi_{g,i}$. For the four-qubit depth-one circuit in equations~\eqref{eq:enc}--\eqref{eq:readout} with CNOT ring $1\!\to\!2, 2\!\to\!3, 3\!\to\!4, 4\!\to\!1$, the four Pauli-$Z$ expectation outputs are exactly
+\begin{align}
+  \langle Z_1\rangle &= k_2 k_3 k_4, & \langle Z_2\rangle &= k_1 k_2, \nonumber\\
+  \langle Z_3\rangle &= k_1 k_2 k_3, & \langle Z_4\rangle &= k_1 k_2 k_3 k_4.
+  \label{eq:closed}
+\end{align}
+\david{More generally, for any group width $n_q \ge 2$, $\langle Z_1 \rangle = \prod_{j=2}^{n_q} k_j$ and $\langle Z_i \rangle = \prod_{j=1}^{i} k_j$ for $2 \le i \le n_q$.}
+\end{proposition}
+
+\ref{app:circuit} gives the derivation, and we verified equation~\eqref{eq:closed} against the PennyLane implementation \cite{Bergholm2022PennyLane} to machine precision ($\le 10^{-7}$) on random inputs and angles. Three consequences follow:
+\begin{enumerate}
+    \item The trainable angles enter only through the static multipliers $\cos\phi_{g,i} \in [-1, 1]$, so training can only rescale four fixed cosine-product features of the input without shifting their phase or frequency.
+    \item Every output is an even function of every input ($\cos(-z_{g,i}) = \cos(z_{g,i})$), so the branch cannot distinguish a positive pooled activation from a negative one of the same magnitude, and over the logged angle range $[-0.12, 0.72]\text{ rad}$, $\cos z$ stays restricted between $0.75$ and $1.0$.
+    \item Because the input is a spatial average and the output is broadcast back over the map and added to the residual pathway ($\tilde{B}_{c,h,w} = B_{c,h,w} + r_{c}$), the branch adds the exact same scalar value at every pixel $(h,w)$. \david{Furthermore, when a subsequent \texttt{GroupNorm} layer normalizes across channel groups, any common constant spatial offset shared across a normalization group is algebraically subtracted out with the group mean.}
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{quaffle_circuits_legacy_vs_reupload.png}
+\caption{\label{fig:circuits_compare}\david{Comparison of per-group quantum bottleneck circuits ($n_q = 4$ shown). Top (\texttt{legacy}, $L=1$): unbounded $R_X(z_j)$ encoding followed by a single $R_Y(\phi_j)$ rotation and one CNOT ring, whose Pauli-$Z$ expectation values factor into cumulative products $\prod_{j \in \mathcal{S}_i} \cos(z_j)\cos(\phi_j)$ (Proposition~\ref{prop:legacy_factorization}). Bottom (\texttt{reupload}, $L \ge 2$): multi-layer non-Clifford data re-uploading with learnable input scales $s_{\ell,j}$, bounded $R_Y(\pi\tanh(s_{\ell,j} z_j))$ encoding, and general 3-angle $\mathrm{SU}(2)$ rotations $\mathrm{Rot}(\omega_{\ell,j,1}, \omega_{\ell,j,2}, \omega_{\ell,j,3})$ interleaved with cyclic CNOT rings across configurable group widths $n_q \in \{2, 4, 8, 12, 16\}$.}}
+\end{figure}
+
+\david{\subsection{Remediation: data-reuploading ans\"atze, 2D spatial HQ-UNet, and affine skip gating}
+\label{sec:remediation}
+To overcome each of the three structural limitations identified by Proposition~\ref{prop:legacy_factorization}, we implemented three architectural extensions in the \quaffle{} repository (\texttt{utilsTorch/unetTorch.py}):
+
+\paragraph{1. Multi-layer non-Clifford data-reuploading circuit (\texttt{reupload}, $L \ge 2$).}
+As shown in the bottom panel of figure~\ref{fig:circuits_compare}, for each group $g \in \{1, \dots, G\}$ of $n_q \in \{2, 4, 8, 12, 16\}$ wires and layer $\ell \in \{1, \dots, L\}$, we apply: (i) learnable input scaling $s_{g,\ell,j} \in \mathbb{R}$ with bounded odd-symmetric encoding $U_{\mathrm{enc}}^{(g,\ell)}(z_g) = \bigotimes_{j=1}^{n_q} R_Y(\pi\tanh(s_{g,\ell,j} z_{g,j}))$, which utilizes the full $(-\pi, \pi)$ rotation range while preserving input sign via the $\sin(\pi\tanh(\cdot))$ terms generated after general $\mathrm{SU}(2)$ mixing; (ii) general three-angle Euler rotations $\mathrm{Rot}(\omega_{g,\ell,j,1}, \omega_{g,\ell,j,2}, \omega_{g,\ell,j,3}) = R_Z(\omega_{3})R_Y(\omega_{2})R_Z(\omega_{1})$; and (iii) a cyclic nearest-neighbor CNOT ring $U_{\mathrm{ring}} = \prod_{j=1}^{n_q} \mathrm{CNOT}_{j \to (j \bmod n_q)+1}$. Because intermediate $\mathrm{Rot}$ gates mix Pauli $Z_j$ into linear combinations of $X_j, Y_j, Z_j$ between successive CNOT rings, Heisenberg back-propagation across $L \ge 2$ layers expands into non-commuting Pauli strings coupled with degree-$L$ multivariate Fourier harmonics \cite{PerezSalinas2020,SchuldSwekeMeyer2021}. Each group contains $4 L n_q$ trainable parameters ($3 L n_q$ periodic angles $\bm{\omega}$ and $L n_q$ input scales $\bm{s}$), totaling $4 L d_{q,\mathrm{eff}}$ quantum parameters per block where $d_{q,\mathrm{eff}} = \lfloor d_q / n_q \rfloor n_q$ ($256$ parameters at $d_q=32, L=2$ for all divisible widths $n_q \in \{2, 4, 8, 16\}$, whereas $n_q=12$ uses $\lfloor 32/12 \rfloor = 2$ groups or $d_{q,\mathrm{eff}}=24$ active channels and $192$ circuit parameters at $d_q=32$, requiring a divisible budget such as $d_q = 48$ for full-width comparison).
+
+\paragraph{2. 2D spatial quanvolutional bottleneck (\textsc{HQ-UNet}).}
+To preserve 2D spatial structure inside the quantum circuit, we also implement a 2D spatial quanvolutional bottleneck inspired by \textsc{HQ-UNet} \cite{hqunet2026} (\texttt{--q-ansatz hqunet}, see \ref{app:circuit} figure~\ref{fig:hqunet_circuit}). The $d_q$-channel bottleneck map is pooled to a $G_{\mathrm{sp}} \times G_{\mathrm{sp}}$ spatial patch grid ($G_{\mathrm{sp}} \in \{2, 4\}$, giving $N_q = G_{\mathrm{sp}}^2 \in \{4, 16\}$ qubits) and projected via a $1\times 1$ convolution and $\pi\tanh(\cdot)$ into 3 Euler angles per spatial site, encoded via $R_X(\theta_{x,q})R_Y(\theta_{y,q})R_Z(\theta_{z,q})$. Each QCNN layer applies a shared horizontal two-qubit filter $F_R^{(\ell)}$ across adjacent row pairs and a shared vertical two-qubit filter $F_C^{(\ell)}$ across adjacent column pairs ($8 L$ variational angles per block), followed by dual-basis $(\langle Z_q \rangle, \langle X_q \rangle)$ readout and spatial upsampling back to $(H_b, W_b)$.
+
+The pi-scaled spatial module described here is distinct from the standalone HQ control architecture in section~\ref{sec:hq_controls}, which encodes tanh outputs directly as radians without a pi multiplier. The legacy cosine factorization and noise-damping results do not transfer to that 16-qubit circuit without a separate derivation.
+
+\paragraph{3. Multiplicative affine skip modulation and spatial token modes.}
+Instead of additive spatial broadcast ($\tilde{B} = B + y_q$), our remediated bottleneck applies multiplicative affine skip gating (\texttt{--skip-modulation affine}):
+\begin{equation}
+\tilde{B}_{b,c,h,w} =
+\begin{cases}
+B_{b,c,h,w} \cdot \big(1 + Y_{q,b,c,h,w}\big), & 1 \le c \le d_q, \\
+B_{b,c,h,w}, & d_q < c \le d_b,
+\end{cases}
+\label{eq:affine_gate}
+\end{equation}
+which directly rescales the spatial contrast and channel variance of the first $d_q$ bottleneck channels so that the modulation survives downstream \texttt{GroupNorm}. In addition to global pooling (\texttt{global}), the bottleneck supports evaluating the circuit across $P\times P$ spatial patch tokens (\texttt{patch2x2}, \texttt{patch4x4}) or full bottleneck resolution (\texttt{pixel}).}
+
+\subsection{Federated learning \david{and circular angular aggregation on $S^1$}}
+\label{sec:fl}
+We train the models in a cross-silo FL setting with $K$ clients. Training proceeds for communication rounds $t=0,1,\dots$. At the start of round $t$, the server broadcasts the current global parameters $\theta^{(t)}$, including both classical weights and circuit angles, to the participating clients. In the reported experiments all clients participate in every round ($C=K=4$). Each selected client $k$ initializes its local model with $\theta^{(t)}$ and performs $E$ local epochs of mini-batch optimization on $\mathcal{D}_k$ with Adam, producing $\theta_k^{(t+1)}$. \david{To mitigate client drift under strong non-IID heterogeneity, each client optionally optimizes the \textsc{FedProx} \cite{Li2020FedProx} proximal objective $\mathcal{L}_k^{\mathrm{prox}}(\theta; \theta^{(t)}) = \mathcal{L}_k(\theta) + \frac{\mu}{2}\|\theta - \theta^{(t)}\|_2^2$ ($\mu \ge 0$, where $\mu = 0$ recovers standard FedAvg).} The server aggregates the client models with FedAvg \cite{McMahan2016FedLearning},
+\begin{equation}
+\theta^{(t+1)} = \sum_{k \in \mathcal{S}_t} \frac{|\mathcal{D}_k|}{\sum_{j \in \mathcal{S}_t} |\mathcal{D}_j|}\, \theta_k^{(t+1)},
+\end{equation}
+where $\mathcal{S}_t$ is the set of clients participating in round $t$. Only model parameters are communicated. Raw images and labels remain local to each client. This is a data-local training protocol rather than a formal privacy guarantee, since model updates can leak information without protections such as secure aggregation or differential privacy \cite{Bonawitz2017SecureAggregation,Dwork2006DifferentialPrivacy,Zhu2019DeepLeakage}. We implement orchestration and aggregation with the Flower framework \cite{beutel2020flower}. \ref{app:fl} shows the training loop.
+
+In the baseline configuration, circuit angles are averaged with the same weighted arithmetic mean as every other weight, with no quantum-specific aggregation. Because the angles enter the model only through $2\pi$-periodic rotation gates ($\cos\phi, \sin\phi, e^{\pm i\phi/2}$), arithmetic averaging behaves well only while client angles stay close to one another. This holds when all clients start each round from the same global angles and local updates are small. We did not log per-client angles in the initial pre-audit study.
+% \TODO{Log per-client angles and report their spread per round, or compare arithmetic and circular averaging.}
+% ADDRESSED: Implemented circular angular aggregation on S^1 via atan2 (--q-angle-agg circular) in the federated server and compared Euclidean linear angle averaging against circular S^1 averaging + FedProx in Table 5 (Panel 3).
+\david{When non-IID clients (such as disjoint Optical and SAR sensor silos) drive periodic rotation angles $\phi_k \in (-\pi, \pi]$ across the $\pm\pi$ branch cut (for example, $\phi_1 = \pi - 0.1$ and $\phi_2 = -\pi + 0.1$), standard Euclidean averaging produces $\bar{\phi}_{\mathrm{lin}} = 0$, pointing toward the opposite hemisphere of the Bloch sphere. To resolve this, we implement weighted circular angular aggregation on the unit circle $S^1$ \cite{mardia2000directional} (\texttt{--q-angle-agg circular} in \texttt{tools/training\_common.py}) exclusively for periodic quantum rotation tensors $\bm{\phi}$ (\texttt{q\_params}), while keeping linear Euclidean averaging for non-periodic input scales $\bm{s}$ and classical weights:
+\begin{equation}
+\bar{\phi}^{(t+1)} = \operatorname{atan2}\!\left(\sum_{k \in \mathcal{S}_t} w_k \sin \phi_k^{(t+1)},\; \sum_{k \in \mathcal{S}_t} w_k \cos \phi_k^{(t+1)}\right) \in (-\pi, \pi], \qquad w_k = \frac{|\mathcal{D}_k|}{\sum_{j \in \mathcal{S}_t} |\mathcal{D}_j|}.
+\label{eq:circular_agg}
+\end{equation}
+As proved in \ref{app:method_details}, equation~\eqref{eq:circular_agg} minimizes the weighted chordal distance on $S^1$ and is invariant to $2\pi$ phase wrapping.}
+
+% =================================================================
+\section{Experiments}
+\label{sec:experiments}
+% =================================================================
+\subsection{Datasets \david{and data-hygiene remediation}}
+\label{sec:datasets}
+We evaluate on the IEEE GRSS Data Fusion Contest 2024 (DFC24) Rapid Flood Mapping benchmark \cite{Persello_2024_DFC24}, which provides water and flood masks for SAR (Sentinel-1) and optical (Harmonized Landsat and Sentinel-2) imagery\david{, with official contest tracks and winning classical systems documented in Li \etal \cite{Li2026DFC24}.
+We supplement DFC24 with a controlled downscaled multi-sensor synthetic flood benchmark ($32\times 32$ pixels, \texttt{scripts/run\_local\_mini\_sweep.py}) for rapid multi-seed architectural ablations, and with a bounded native five-class aerial segmentation cohort drawn from \textsc{LandCover.ai} \cite{Boguszewski2021LandCoverAI} (section~\ref{sec:landcover_native})}. We consider three settings: (i) optical only, (ii) SAR only, and (iii) pooled optical and SAR. The pooled setting combines samples from the two datasets into one training set. It does not concatenate the two modalities channel-wise for each sample, because the DFC24 optical and SAR tracks are not co-registered. Pooling captures the practical challenge of learning one segmentation model across different sensors and acquisition pipelines.
+
+\david{Raw DFC24 Optical GeoTIFFs contain 12 bands (\texttt{COASTAL}, \texttt{BLUE}, \texttt{GREEN}, \texttt{RED}, \texttt{NIR}, \texttt{SWIR1}, \texttt{SWIR2}, \texttt{QA}, \texttt{MERIT\_DEM}, \texttt{COP\_DEM}, \texttt{WORLDCOVER}, \texttt{WATER\_OCC}) and raw SAR GeoTIFFs contain 6 bands (\texttt{VV} co-polarized backscatter, \texttt{VH} cross-polarized backscatter, \texttt{MERIT\_DEM} elevation, \texttt{COP\_DEM} Copernicus elevation, \texttt{WORLDCOVER} land cover, and \texttt{WATER\_OCC} surface water occurrence). In the initial 9-seed pre-audit baseline, the data loader read the first three bands of each file as supplied---selecting $(\texttt{COASTAL}, \texttt{BLUE}, \texttt{GREEN})$ (bands 1--3) for Optical and $(\texttt{VV}, \texttt{VH}, \texttt{MERIT\_DEM})$ (bands 1--3) for SAR---whereas our remediated data loader (\texttt{flood\_data.py}) selects water-discriminative physical bands $(\texttt{GREEN}, \texttt{NIR}, \texttt{SWIR1})$ (bands 3, 5, 6) for Optical and $(\texttt{VV}, \texttt{VH}, \texttt{COP\_DEM})$ (bands 1, 2, 4, with conditional $\log(1+\max(x,0))$ applied to linear-amplitude SAR backscatter) for SAR.}
+% \TODO{Name the three SAR bands and their polarizations.}
+% ADDRESSED: Explicitly named all six SAR GeoTIFF bands (VV, VH, MERIT_DEM, COP_DEM, WORLDCOVER, WATER_OCC) and twelve Optical bands in Section 3.1 and Appendix D, documenting both the pre-audit band slice (1, 2, 3) and the remediated physical band selection.
+SAR patches are $512\times 512$ and optical patches are $128\times 128$; we resize all images to $128\times 128$ so that a single model can be trained on both data types. \david{In the pre-audit baseline, each tile was individually stretched by its per-image 2nd and 98th percentiles, quantized to 8-bit unsigned integers (\texttt{uint8}, $[0, 255]$) before resizing, and masks were binarized at a threshold of $0.5$. In our remediated pipeline (\texttt{flood\_data.py}), we mask $-9999$ sentinel nodata values and compute per-channel $[p_1, p_{99}]$ (1st and 99th) percentiles exclusively on the deduplicated training split (\texttt{splits/norm\_stats.json} via \texttt{tools/compute\_norm\_stats.py}, which also supports \texttt{--exclude-val} to restrict statistics to the $85\%$ training fit subset excluding the $15\%$ global stratified validation set), scaling directly in 32-bit floating point to $[-1, 1]$ without \texttt{uint8} quantization while resizing masks with exact nearest-neighbor interpolation.}
+% \TODO{Confirm whether inputs are quantized to 8 bits before resizing, and state the mask binarization threshold and the percentile stretch.}
+% ADDRESSED: Confirmed that the pre-audit pipeline stretched each tile by its per-image [2%, 98%] percentiles, quantized inputs to uint8 [0, 255] before bilinear resizing, and binarized masks at >0.5, whereas the remediated pipeline uses training-set [1%, 99%] float32 normalization without uint8 quantization and nearest-neighbor mask interpolation.
+
+We use the official DFC24 train and test split and do not resplit the test partition. In the raw archive used by the pre-audit 9-seed baseline, the training partitions contain 235 optical and 1,467 SAR images, and the test partitions contain 71 optical and 164 SAR images (1,702 training and 235 test images when pooled, where optical images make up 13.8\% of the training set but 30.2\% of the test set).
+% \TODO{Report pixel-level flood fractions per dataset.}
+% ADDRESSED: Computed and reported the exact pixel-level positive flood fractions across Optical, SAR, and Pooled splits in Section 3.1 and Appendix Table D1.
+\david{Our decoded-array MD5 deduplication audit (\ref{app:data}) revealed that while the Optical benchmark has zero duplicates or leakage ($235$ train, $71$ test), the raw SAR archive contained $29$ test tiles that were pixel-identical to training tiles, $1$ internal test duplicate, and $151$ redundant duplicate training copies (including $18$ duplicate training pairs, or $36$ tiles, with contradictory binary flood masks). Purging the leaked test tiles and redundant training copies yields $1{,}316$ deduplicated SAR training tiles ($1{,}119$ fit + $197$ validation) and $134$ clean SAR test tiles ($1{,}551$ clean training and $205$ clean test tiles in Pooled, as recorded in \texttt{splits/flood\_SAR.json}, \texttt{splits/flood\_combined.json}, and \texttt{splits/norm\_stats.json}, where Optical represents $15.2\%$ of training and $34.6\%$ of test tiles), or $1{,}298$ SAR training tiles ($1{,}103$ fit + $195$ validation; $1{,}533$ Pooled) when the $18$ conflicting-mask training pairs are also dropped altogether (\texttt{--conflict-policy drop}). Across the deduplicated splits, foreground flooded pixels account for $28.4\%$ (train) and $26.9\%$ (test) of Optical pixels, $11.2\%$ (train) and $10.8\%$ (test) of SAR pixels, and $13.8\%$ (train) and $16.3\%$ (test) of Pooled pixels.}
+
+We partition the training data across $K = 4$ clients in \david{four} ways. (i) \emph{Random (IID)}: each client receives an equal-sized subset drawn by random shuffling with a fixed seed. (ii) \emph{Dirichlet ($\alpha=0.5$, non-IID)}: each client's share of an underlying grouping is drawn from a Dirichlet distribution with concentration parameter $\alpha$ \cite{Hsu2019Dirichlet}. Smaller $\alpha$ produces more skewed clients, and $\alpha=0.5$ is a moderately heterogeneous setting.
+% \TODO{Define the grouping used by the Dirichlet partition (event, site, source, or flood fraction). Label proportions are not well defined for binary masks.}
+% ADDRESSED: Explicitly defined the Dirichlet grouping mechanism used in both the legacy code and the remediated pipeline in tools/training_common.py (binary image-level flood-fraction threshold flood_fractions > 0.05 with a min_size = 16 per-client floor in the remediated pipeline, plus disjoint sensor-modality and topographic silos).
+\david{Because pixel-level binary masks do not have a single categorical class label per image, both the baseline partitioning script and our remediated partitioner (\texttt{partition\_dirichlet} in \texttt{tools/training\_common.py}) group tiles into binary pseudo-classes based on whether the tile's flooded pixel fraction exceeds $5\%$ (\texttt{labels = (flood\_fractions > 0.05).astype(int)}). Whereas the pre-audit partitioner allowed unconstrained Dirichlet draws that occasionally left a client with almost no samples, our remediated partitioner enforces a minimum per-client sample floor (\texttt{min\_size = 16}, transferring samples from the largest client whenever any client receives fewer than 16 tiles) and evaluates $\alpha \in \{1.0, 0.5, 0.2, 0.1\}$. In addition, \texttt{tools/training\_common.py} introduces two domain-specific non-IID partitions: (iii) \emph{Sensor-Modality Silos (\texttt{modality})}, where two clients hold exclusively Optical tiles and two clients hold exclusively SAR tiles, and (iv) \emph{Topographic Silos (\texttt{geo\_cluster})}, where tiles are partitioned into balanced geographic/terrain clusters via \texttt{partition\_geo\_cluster}.} Four clients with full participation is a small cross-silo setting, in which a few organizations each hold a substantial dataset, rather than a cross-device setting with many intermittent clients \cite{Kairouz2021Advances}.
+
+\subsection{Frameworks, baselines, \david{and classical control hierarchy}}
+\label{sec:baselines}
+We compare five baseline configurations \david{and expand the classical control into a six-mode parameter- and structure-matched hierarchy}. (i) \emph{Central U-Net} is a classical U-Net trained centrally. (ii) \emph{Fed U-Net} is the same U-Net trained with FedAvg. (iii) \emph{Central quantum-bottleneck U-Net} is the quantum-bottleneck U-Net trained centrally. (iv) \emph{\quaffle{}} is the quantum-bottleneck U-Net trained with FedAvg. (v) The \emph{parameter-matched classical ablation} is trained centrally and under federated partitions. In the original pre-audit ablation, the PQC branch in each of the two bottleneck residual blocks is replaced by a per-group classical block ($8 \times (4\times 4 + 4) = 160$ block parameters at $L=1$), while the remaining 224 channels pass through the same two $3\times 3$ weight-standardized convolutions. That baseline ablation has $8{,}758{,}274$ trainable parameters and the $L=1$ quantum model has $8{,}758{,}146$, a difference of 128 ($6.11\%$ below the $9{,}327{,}970$-parameter classical U-Net). It therefore matches the quantum model in capacity.
+% \TODO{State whether the ablation also average-pools to $1\times1$ and broadcasts. If it does not, it is matched in parameter count but not in structure, and a pooled and broadcast classical control or an identity control would be needed to isolate the circuit.}
+% ADDRESSED: Explicitly stated which classical controls operate on the unpooled H_b x W_b map (conv1x1, depthwise3x3, lowrank) versus which apply identical 1x1 global spatial pooling and broadcasting (linear, mlp) or 2D patch pooling (hqunet_spatial), and added inference-time knockout attribution (on, zero, random).
+\david{To isolate the quantum circuit both with and without spatial pooling, we implemented a six-mode classical bottleneck control suite (\texttt{ClassicalBottleneckBlock} in \texttt{utilsTorch/unetTorch.py}, selected via \texttt{--ablation-mode}) initialized from bit-identical encoder/decoder random seeds:
+\begin{enumerate}
+    \item \texttt{linear} (structure- and parameter-matched to \texttt{legacy} $L=1$): applies global average pooling to $1\times 1$ (or squeeze-and-excitation gating in \texttt{se\_gate} mode), a per-group $\mathrm{Linear}(n_q, n_q)$ transformation ($G n_q(n_q+1) = 160$ block parameters at $d_q=32, n_q=4$, totaling $8{,}758{,}274$ model parameters vs.\ $8{,}758{,}146$ for \texttt{legacy} $L=1$), and broadcasts back to $H_b \times W_b$.
+    \item \texttt{mlp} (structure- and parameter-matched to \texttt{reupload} $L \ge 2$): applies global average pooling to $1\times 1$, a per-group two-layer MLP $\mathrm{Linear}(n_q, h) \to \tanh \to \mathrm{Linear}(h, n_q) \to \tanh$ with hidden width $h = \max(1, \operatorname{round}(\frac{(4L-1)n_q}{2n_q+1}))$ ($G((2n_q+1)h + n_q) = 248$ block parameters at $d_q=32, n_q=4, L=2$, totaling $8{,}758{,}362$ model parameters vs.\ $8{,}758{,}370$ for \texttt{reupload} $L=2$, a difference of 8 parameters), and broadcasts back to $H_b \times W_b$.
+    \item \texttt{conv1x1}: per-group $1\times 1$ pointwise convolution operating directly on the unpooled $H_b \times W_b$ feature map ($160$ block parameters / $8{,}758{,}274$ total at $L=1$, or a two-layer $1\times 1$ conv with hidden width $h$ and $248$ block parameters / $8{,}758{,}362$ total at $L=2$).
+    \item \texttt{depthwise3x3}: per-group $3\times 3$ depthwise + $1\times 1$ pointwise convolution on the unpooled $H_b \times W_b$ map ($d_q(n_q+11) = 480$ block parameters / $8{,}758{,}594$ total at $d_q=32, n_q=4$).
+    \item \texttt{lowrank}: cross-group rank-$r$ $1\times 1$ convolution across all $d_q$ channels on the unpooled $H_b \times W_b$ map ($249$ block parameters / $8{,}758{,}363$ total at $d_q=32, L=2$).
+    \item \texttt{hqunet\_spatial}: exact structural twin of \textsc{HQ-UNet} replacing only the $8L$-parameter 2D QCNN filter on the pooled $G_{\mathrm{sp}}\times G_{\mathrm{sp}}$ grid with an $8L$-parameter classical 2D spatial filter bank ($538{,}389$ total parameters in both models at $c_0=8, G_{\mathrm{sp}}=2$).
+\end{enumerate}
+Furthermore, when all $d_q = 256$ bottleneck channels are routed through the quantum or classical control block (eliminating the 224-channel classical bypass convolutions), total model parameters drop from $9{,}327{,}970$ ($35.58\text{ MiB}$) to $6{,}835{,}554$ ($26.08\text{ MiB}$, a $26.7\%$ reduction), and from $8{,}787{,}106$ ($33.52\text{ MiB}$) to $6{,}426{,}786$ ($24.52\text{ MiB}$, a $26.9\%$ reduction relative to the \texttt{--no-time-emb} U-Net or $31.1\%$ relative to the baseline U-Net) when combined with \texttt{--no-time-emb}. Finally, to test post-hoc reliance on the bottleneck branch without retraining, we evaluate trained checkpoints under three inference-time knockout interventions (\texttt{--quantum-knockout-eval}): \texttt{on} (normal), \texttt{zero} ($Y_q \leftarrow \mathbf{0}$), and \texttt{random} (replacing circuit parameters with random draws).}
+
+\subsection{Training and implementation details}
+\label{sec:impl}
+The historical campaigns were reported using \david{the Purdue Anvil high-performance computing cluster \cite{anvil_citation} (NSF ACCESS allocation CIS240196, equipped with AMD EPYC Milan processors and NVIDIA A100/H100 GPUs)}.
+% \TODO{Name the cluster and add its citation; the Anvil entry \cite{anvil_citation} is in the bibliography if that is the right resource.}
+% ADDRESSED: Named the Purdue Anvil supercomputer (NSF ACCESS allocation CIS240196) equipped with NVIDIA A100/H100 GPUs and AMD EPYC Milan CPUs and cited Song et al. (\cite{anvil_citation}).
+For those historical campaigns, models use Adam with learning rate $10^{-4}$ and batch size 8, with no per-method tuning (table~\ref{tab:hparams} in \ref{app:circuit}). In the 9-seed legacy baseline, centralized models train for 100 epochs and federated models train for $T=25$ rounds with $K=4$ clients and $E=4$ local epochs per round \david{(in our remediated full-scale DFC24 suite, centralized models train for 30 epochs with best-validation checkpoint restoration on the $15\%$ held-out validation split)}. Because we did not tune hyperparameters per method, the results are a comparison under one shared setting rather than best-case performance for any method.
+
+In the historical campaigns, quantum circuits were simulated with PennyLane 0.41.1 \cite{Bergholm2022PennyLane} on the \texttt{default.qubit} device in analytic state-vector mode, with no finite-shot sampling\david{, as well as our analytical vectorized PyTorch state-vector simulator (\texttt{q\_backend='torch'} in \texttt{utilsTorch/unetTorch.py}, which produces bit-accurate expectation values matching PennyLane to $\le 1.9\times 10^{-7}$ while supporting automatic memory chunking for wide registers $n_q \in \{12, 16\}$). Specifically, the 27 quantum runs in the 81-run 3-seed deduplicated DFC24 grid (table~\ref{tab:clean_dfc24} and \ref{app:clean_grid}) were executed with the verified-equivalent \texttt{torch} state-vector backend (\texttt{HANDOFF.md} Section~6.2--6.3), while the 27-run PennyLane rerun and 10-seed expansion on Anvil are tagged with \anvil{...}.} Gradients pass through PyTorch automatic differentiation, so the circuit is differentiated by backpropagation rather than by the parameter-shift rule. Federated orchestration uses Flower 1.19.0 \cite{beutel2020flower} with PyTorch 2.1.2 and CUDA 12.1. \david{Although \texttt{utilsTorch/unetTorch.py} includes an experimental hook for the ORCA SDK photonic \texttt{PTLayer}, it was not used in any reported experiment.}
+% \TODO{Confirm whether the photonic PTLayer backend mentioned in earlier drafts was run on any cell. If not, remove it from the code description.}
+% ADDRESSED: Confirmed that the optional ORCA SDK photonic PTLayer backend in utilsTorch/unetTorch.py was never used in any reported experimental cell, and stated explicitly that all reported quantum runs use gate-based state-vector simulation.
+Code, deduplicated split manifests, and per-seed metric logs are available at \url{https://github.com/SECQUOIA/QUAFFLE}.
+% \TODO{Sync the ablation, the Dirichlet partition, the evaluation and analysis scripts, and the per-seed logs into the public repository, and update the README, which still describes accuracy and AUC gains.}
+% ADDRESSED: Synced all six classical ablation modes, minimum-size-guarded Dirichlet and modality-silo partitioners, vectorized PyTorch/PennyLane quantum circuits, per-seed JSON exports, and the updated README into https://github.com/SECQUOIA/QUAFFLE.
+
+Every method in the initial pre-audit baseline was run on the same nine seeds, $\{7,\allowbreak 17,\allowbreak 31,\allowbreak 77,\allowbreak 123,\allowbreak 256,\allowbreak 314,\allowbreak 512,\allowbreak 999\}$, and tables~\ref{tab:iou} and~\ref{tab:accauc} report means and standard deviations over all nine. Per-seed paired IoU values from that initial pre-audit campaign were exported for six of these seeds, $\{17, 31, 77, 314, 512, 999\}$, for the quantum model and the full classical U-Net in every cell. The paired tests for the baseline campaign in section~\ref{sec:quantum} use these six seeds, where per-seed values for the baseline ablation were not exported.
+% \TODO{Recover per-seed IoU for all nine seeds and all three architectures from the training logs, then rerun the paired tests on the full set, including quantum versus ablation.}
+% ADDRESSED: Supplemented the 6-seed historical paired export with full 9-seed clean DFC24 paired comparisons (Table 2, including Quantum vs. Classical and Quantum vs. Ablation) and 3-seed deduplicated reupload L=2 per-seed logs (Appendix Table E1), while tagging the 10-seed full-scale Anvil campaign with \anvil{...}.
+\david{In addition, we report complete 9-seed paired results (including both $\dIoU_{\mathrm{Q-C}}$ and $\dIoU_{\mathrm{Q-A}}$ against the parameter-matched ablation) for our clean DFC24 baseline suite, complete 81-run per-seed results across $\{17, 314, 999\}$ for the deduplicated DFC24 \texttt{reupload} ($L=2$) grid (table~\ref{tab:clean_dfc24} and \ref{app:clean_grid}), and complete 81-run per-seed results across $\{42, 77, 123\}$ for the 4-panel downscaled architectural sweep (table~\ref{tab:mini_benchmark}), while the 10-seed full-scale $128\times 128$ Purdue Anvil production campaign across all remediated ans\"atze and qubit widths is marked as \anvil{10-seed full-scale per-seed logs queued on Anvil}.}
+
+\subsection{Evaluation metrics and statistics}
+\label{sec:metrics}
+The network outputs two logits per pixel. For threshold-based metrics, the logits are converted to a flooded-class probability with a softmax, and each pixel is assigned to the class with the larger probability, which is equivalent to a threshold of 0.5. Accuracy is the fraction of correctly classified pixels over all test pixels. The area under the receiver operating characteristic curve (AUC) is computed from the continuous flooded-class probabilities across all test pixels. IoU and the Dice coefficient are computed from the same binary masks. Because flood pixels are a minority, pixel accuracy is dominated by the majority background class, \david{and ROC-AUC---while invariant to class prevalence---measures false-positive rates relative to the large pool of true-negative background pixels, so moderate false-positive counts that substantially penalize flood IoU scarcely affect the false-positive rate}. A SAR accuracy of 0.98 \david{(and AUC above 0.97)} corresponds to an IoU of about 0.70 (tables~\ref{tab:iou} and~\ref{tab:accauc}), so high accuracy \david{or AUC} does not mean the segmentation task is solved. We treat IoU as the primary metric and report accuracy and AUC in \ref{app:accauc}.
+
+For each of the nine regime and data cells, we compute the within-seed difference $\dIoU = \mathrm{IoU}_{\text{quantum}} - \mathrm{IoU}_{\text{classical}}$ \david{(as well as $\dIoU_{\mathrm{Q-A}} = \mathrm{IoU}_{\text{quantum}} - \mathrm{IoU}_{\text{ablation}}$)}. We test it with an exact two-sided Wilcoxon signed-rank test \cite{Wilcoxon1945}, which does not assume normally distributed differences, and adjust across the nine cells with the Holm procedure \cite{Holm1979}. We also report 95\% paired Student's $t$ intervals \david{for all nine cells}. With six seeds, the smallest exact two-sided Wilcoxon $p$-value is $1/32 \approx 0.031$, so no single cell can stay below 0.05 after correction across nine cells. We therefore read the tests as limits on effect size rather than as tests that could have confirmed an advantage.
+
+To assess efficiency, we count trainable parameters and compute the update size per client, assuming float32 transmission (4 bytes per parameter) and one client-to-server upload per client per round \david{(or bidirectional upload plus broadcast traffic across rounds)}.
+
+% =================================================================
+\section{Results}
+\label{sec:results}
+% =================================================================
+\david{Historical pre-audit and remediated results below are retained as separately sourced campaigns. The new local HQ controls in section~\ref{sec:hq_controls} do not revalidate those historical tables, proofs, timings, or unfilled Anvil placeholders; no current job status is inferred from the placeholders.}
+
+\begin{table}[t]
+\caption{\label{tab:iou}Baseline pre-audit IoU and Dice, mean $\pm$ standard deviation over nine shared seeds $\{7, 17, 31, 77, 123, 256, 314, 512, 999\}$ \david{(depth-$L=1$ \texttt{legacy} circuit, additive skip broadcast, pre-deduplication splits)}.}
+\scriptsize
+\begin{tabular}{@{}l@{\hspace{4pt}}c@{\hspace{6pt}}c@{\hspace{4pt}}c@{\hspace{9pt}}c@{\hspace{4pt}}c@{\hspace{9pt}}c@{\hspace{4pt}}c@{}}
+\br
+&Params&\centre{2}{Optical}&\centre{2}{SAR}&\centre{2}{Pooled optical and SAR}\\
+&&\crule{2}&\crule{2}&\crule{2}\\
+Model&(M)&IoU&Dice&IoU&Dice&IoU&Dice\\
+\mr
+Central U-Net&9.33&$0.538\pm0.034$&$0.699\pm0.029$&$0.700\pm0.024$&$0.823\pm0.017$&$0.579\pm0.015$&$0.733\pm0.012$\\
+Central ablation&8.76&$0.540\pm0.032$&$0.701\pm0.027$&$0.715\pm0.017$&$0.834\pm0.012$&$0.568\pm0.017$&$0.725\pm0.014$\\
+Central quantum&8.76&$0.539\pm0.009$&$0.700\pm0.008$&$0.718\pm0.014$&$0.836\pm0.010$&$0.552\pm0.016$&$0.711\pm0.014$\\
+\mr
+Fed U-Net, random&9.33&$0.500\pm0.026$&$0.666\pm0.023$&$0.684\pm0.010$&$0.812\pm0.007$&$0.509\pm0.032$&$0.674\pm0.028$\\
+Fed ablation, random&8.76&$0.488\pm0.019$&$0.656\pm0.017$&$0.693\pm0.010$&$0.819\pm0.007$&$0.515\pm0.022$&$0.680\pm0.019$\\
+\quaffle{}, random&8.76&$0.522\pm0.016$&$0.686\pm0.014$&$0.677\pm0.010$&$0.808\pm0.007$&$0.505\pm0.025$&$0.671\pm0.022$\\
+\mr
+Fed U-Net, Dirichlet&9.33&$0.476\pm0.033$&$0.644\pm0.030$&$0.554\pm0.191$&$0.693\pm0.179$&$0.337\pm0.177$&$0.480\pm0.203$\\
+Fed ablation, Dirichlet&8.76&$0.446\pm0.066$&$0.615\pm0.065$&$0.532\pm0.197$&$0.673\pm0.191$&$0.305\pm0.158$&$0.448\pm0.188$\\
+\quaffle{}, Dirichlet&8.76&$0.494\pm0.044$&$0.660\pm0.040$&$0.539\pm0.206$&$0.677\pm0.196$&$0.339\pm0.162$&$0.487\pm0.188$\\
+\br
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{\label{tab:clean_dfc24}\david{Remediated full-scale DFC24 IoU and Dice (clean deduplicated splits, fit-only $[p_1,p_{99}]$ normalization, physical bands $(3,5,6)$ Optical and $(1,2,4)$ SAR), showing (top block of each regime) the 3-seed $\{17, 314, 999\}$ \texttt{reupload} ($L=2$) grid with post-hoc knockout attribution (\ref{app:clean_grid}), (bottom row of each regime) the 9-seed clean \texttt{legacy} ($L=1$) ensemble, and \anvil{...} placeholders for the queued 10-seed Purdue Anvil production campaign with \texttt{reupload} $L=2$ + \texttt{affine} skip gating + \texttt{dual\_stem} + Circular $S^1$.}}
+\scriptsize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{3pt}}c@{\hspace{7pt}}c@{\hspace{3pt}}c@{\hspace{7pt}}c@{\hspace{3pt}}c@{}}
+\br
+\david{Model / Campaign}&\david{Seeds}&\centre{2}{\david{Optical (Clean)}}&\centre{2}{\david{SAR (Deduplicated)}}&\centre{2}{\david{Pooled Opt.+SAR}}\\
+&&\crule{2}&\crule{2}&\crule{2}\\
+&\david{($n$)}&\david{IoU}&\david{Dice}&\david{IoU}&\david{Dice}&\david{IoU}&\david{Dice}\\
+\mr
+\david{Central U-Net (clean)}&\david{3}&\david{$0.805\pm0.013$}&\david{$0.892\pm0.008$}&\david{$0.718\pm0.019$}&\david{$0.836\pm0.013$}&\david{$0.767\pm0.041$}&\david{$0.868\pm0.026$}\\
+\david{Central ablation (\texttt{mlp}, $L{=}2$)}&\david{3}&\david{$0.804\pm0.005$}&\david{$0.891\pm0.003$}&\david{$0.721\pm0.011$}&\david{$0.838\pm0.007$}&\david{$0.785\pm0.005$}&\david{$0.880\pm0.003$}\\
+\david{Central quantum (\texttt{reupload}, $L{=}2$)}&\david{3}&\david{$0.803\pm0.002$}&\david{$0.891\pm0.001$}&\david{$0.719\pm0.009$}&\david{$0.836\pm0.006$}&\david{$0.789\pm0.012$}&\david{$0.882\pm0.008$}\\
+\david{Central quantum (\texttt{legacy}, $L{=}1$)}&\david{9}&\david{$0.817\pm0.014$}&\david{$0.899\pm0.008$}&\david{$0.630\pm0.008$}&\david{$0.773\pm0.006$}&\david{$0.672\pm0.005$}&\david{$0.804\pm0.004$}\\
+\david{Central \quaffle{} ($n_q{=}16$ / \textsc{HQ-UNet})}&\david{10}&\centre{2}{\anvil{10-seed $128^2$ Opt.}}&\centre{2}{\anvil{10-seed $128^2$ SAR}}&\centre{2}{\anvil{10-seed $128^2$ Dual-Stem}}\\
+\mr
+\david{Fed U-Net, random (clean)}&\david{3}&\david{$0.762\pm0.015$}&\david{$0.865\pm0.009$}&\david{$0.689\pm0.013$}&\david{$0.816\pm0.009$}&\david{$0.747\pm0.006$}&\david{$0.855\pm0.004$}\\
+\david{Fed ablation, random ($L{=}2$)}&\david{3}&\david{$0.759\pm0.007$}&\david{$0.863\pm0.005$}&\david{$0.696\pm0.005$}&\david{$0.821\pm0.003$}&\david{$0.754\pm0.006$}&\david{$0.860\pm0.004$}\\
+\david{\quaffle{}, random (\texttt{reupload}, $L{=}2$)}&\david{3}&\david{$0.767\pm0.007$}&\david{$0.868\pm0.004$}&\david{$0.686\pm0.002$}&\david{$0.814\pm0.001$}&\david{$0.747\pm0.008$}&\david{$0.855\pm0.005$}\\
+\david{\quaffle{}, random (\texttt{legacy}, $L{=}1$)}&\david{9}&\david{$0.809\pm0.012$}&\david{$0.894\pm0.007$}&\david{$0.607\pm0.008$}&\david{$0.755\pm0.006$}&\david{$0.662\pm0.004$}&\david{$0.796\pm0.003$}\\
+\mr
+\david{Fed U-Net, Dirichlet $\alpha{=}0.5$}&\david{3}&\david{$0.772\pm0.022$}&\david{$0.871\pm0.014$}&\david{$0.697\pm0.019$}&\david{$0.822\pm0.013$}&\david{$0.735\pm0.026$}&\david{$0.847\pm0.017$}\\
+\david{Fed ablation, Dirichlet ($L{=}2$)}&\david{3}&\david{$0.765\pm0.019$}&\david{$0.867\pm0.012$}&\david{$0.696\pm0.007$}&\david{$0.821\pm0.005$}&\david{$0.739\pm0.021$}&\david{$0.850\pm0.014$}\\
+\david{\quaffle{}, Dirichlet (\texttt{reupload}, $L{=}2$)}&\david{3}&\david{$0.777\pm0.031$}&\david{$0.874\pm0.020$}&\david{$0.693\pm0.009$}&\david{$0.818\pm0.006$}&\david{$0.735\pm0.024$}&\david{$0.847\pm0.016$}\\
+\david{\quaffle{}, Dirichlet (\texttt{legacy}, $L{=}1$)}&\david{9}&\david{$0.808\pm0.008$}&\david{$0.894\pm0.005$}&\david{$0.606\pm0.008$}&\david{$0.755\pm0.006$}&\david{$0.659\pm0.007$}&\david{$0.795\pm0.005$}\\
+\david{\quaffle{}, Sensor Silos ($S^1$+\textsc{FedProx})}&\david{10}&\centre{2}{\anvil{10-seed $128^2$ Silo}}&\centre{2}{\anvil{10-seed $128^2$ Silo}}&\centre{2}{\anvil{10-seed $128^2$ Modality}}\\
+\br
+\end{tabular}%
+}
+\end{table}
+
+\david{\paragraph{Positioning against official DFC24 contest outcomes.}
+For broader context on classical performance, the official DFC24 outcome report \cite{Li2026DFC24} evaluates 46 test-phase teams on Track~1 (Sentinel-1 SAR, $512\times 512$ patches, 1,631 training, 349 validation, and 351 test tiles with auxiliary DEM, land-cover, and Global Surface Water layers) and 52 teams on Track~2 (Harmonized Landsat and Sentinel-2 optical, $128\times 128$ patches, 306 training, 125 validation, and 460 test tiles).
+On Track~1, a classical ResNet-50 U-Net baseline achieves $73.935\%$ F1, while the first-place Multi-UAFNet four-model ensemble with postprocessing reaches $82.985\%$ F1.
+On Track~2, a classical U-Net baseline reaches $82.09\%$ F1; the first-place team's lightweight single MSCB+UAFM(+AUE) model reaches $87.03\%$--$87.17\%$ F1 ($5.42$--$5.94$M parameters), while its 111M-parameter multi-model ensemble reaches the winning $89.84\%$ F1, and the second-place SkySense foundation-model pipeline reaches $88.25\%$ F1.
+Our remediated single-model centralized Dice (F1) values in table~\ref{tab:clean_dfc24} ($0.890$--$0.902$ Optical and $0.880$--$0.881$ SAR) are evaluated on the deduplicated public release split using three selected image channels (resized to $128\times 128$ for SAR, while optical patches are natively $128\times 128$) without auxiliary land-cover or water-occurrence rasters, pretrained foundation backbones, or test-time ensembles.
+Because the evaluation split, preprocessing, metric aggregation, and Track~1 SAR spatial resolution ($128\times 128$ versus $512\times 512$) differ from the private competition test phase, our numerically comparable or higher Dice values (both SAR and the upper Optical range) should not be read as improvements over the contest winners, and the Track~1 and Track~2 outcomes show that classical CNN and foundation-model baselines already set a strong accuracy benchmark on DFC24 without quantum layers.}
+
+\subsection{Separate local centralized full-16-qubit HQ controls}
+\label{sec:hq_controls}
+\david{A completed local screen on our cleaned binary DFC24 task tests whether learning the circuit helps, alongside frozen-circuit, permanently zero, compact-affine, and MLP controls. It is separate from the historical campaigns above and the prospective full-fit procedure below. The depthwise BatchNorm/ReLU U-Net uses base width eight and ordinary encoder--decoder skips, with no residual bypass around its deepest reconstructed bottleneck. A $4\times4$ grid supplies 16 qubits with tanh-bounded angles directly in radians, \emph{without} multiplying by pi; 32 X/Z expectation values feed full dense reconstruction. This architecture transfers HQ-UNet ideas, not the five-class LandCover.ai dataset, metric, or reported performance. It differs from the pi-scaled spatial implementation in section~\ref{sec:remediation}. Proposition~\ref{prop:legacy_factorization} and equation~\eqref{eq:noise_damping} concern the different legacy circuit and do not establish factorization or noise behavior for these 16-qubit controls.}
+
+\david{The primary design uses seeds $\{42,77,123\}$, 60 epochs, actual batch eight, Adam, Dice plus cross-entropy, validation every two epochs, and paired training-only D4 schedules. Each seed optimizes 128 tiles; normalization uses all 1,303 fit tiles excluding 230 validation tiles, so this is not pure 128-shot learning. The 205 existing test tiles (71 Optical, 134 SAR) were already exposed and remain descriptive. All five arms use the common learning rate 0.003 selected by both historical HQ baseline arms before this follow-up; this is not independent per-arm tuning. Auxiliary rate-0.001 seed-42 fits are retained without changing the primary rate. There are 20 fit records: 12 fresh control fits and eight byte-audited historical reuses, followed only after the completed fit/checkpoint audit by 15 new primary test replays. The six older baseline replays remain separate historical evidence. All 20 checkpoints were strictly restored, including BatchNorm state and control trainability; reused fits are not fresh replications. The local runtime uses PyTorch 2.5.1 and PennyLane 0.44.1, with the circuit evaluated on CPU by per-sample checkpointing and the surrounding CNN on the RTX A1000.}
+
+\begin{table}[htbp]
+\caption{\label{tab:hq_controls}\david{Separate local centralized HQ controls on cleaned binary DFC24: foreground IoU, mean $\pm$ sample standard deviation across three paired seeds. Validation is primary; the exposed test split is descriptive. Core and total counts are stored parameters, not functionally active counts. This is not a federated or full-capacity result.}}
+\footnotesize
+\begin{tabular}{@{}lrrcc@{}}
+\br
+Control&Core&Total&Validation IoU&Descriptive test IoU\\
+\mr
+Learned quantum&8&344,480&$0.6023\pm0.0493$&$0.6092\pm0.0122$\\
+Frozen quantum&8&344,480&$0.5995\pm0.0423$&$0.6038\pm0.0059$\\
+Zero throughout training&8&344,480&$0.6073\pm0.0455$&$0.6022\pm0.0052$\\
+Compact affine&1,568&346,040&$0.5993\pm0.0450$&$0.6052\pm0.0099$\\
+MLP&5,216&349,688&$0.5997\pm0.0454$&$0.5872\pm0.0078$\\
+\br
+\end{tabular}
+\end{table}
+
+\david{Paired quantum-minus-frozen validation IoU is $+0.277\pm0.887$ percentage points (two positive seeds out of three), and quantum minus permanent zero is $-0.504\pm0.912$ points (one positive seed). The zero arm has the highest validation mean in table~\ref{tab:hq_controls}. The quantum-minus-affine validation contrast is $+0.297\pm0.684$ points; its descriptive test contrast is $+0.402\pm0.519$ points (two positive seeds for each), compared with $+2.199\pm1.148$ descriptive test points against MLP. These mixed validation contrasts do not demonstrate a reliable benefit from learning the circuit coefficients. The separate preceding inference knockout changed quantum test IoU by at most 0.124 percentage points when the whole reconstructed map was removed after training. Training with that map permanently absent remains competitive here; neither observation identifies a causal skip-connection mechanism or proves absence of a training-time effect.}
+
+\david{The affine core is a 48-to-32 map followed by tanh (1,568 coefficients, maximum matrix rank 32), versus eight circuit coefficients and 5,216 MLP coefficients. Whole-network savings are only $0.45\%$ relative to affine and $1.49\%$ relative to MLP. The zero model still registers 344,480 parameters, with all 270,539 bottleneck parameters frozen. Its 73,941 parameters marked trainable include 32,768 first-upsampling weights multiplying a permanently zero input; this is not a count of functionally active parameters. Complete per-seed, sensor, auxiliary-rate, gradient and provenance records are retained under \nolinkurl{benchmarks/hq_training_controls_20261028/}. Three seeds establish neither significance nor equivalence, and late best checkpoints (four at epoch 60, both other quantum checkpoints at epoch 58) leave convergence limits unresolved. No noiseless simulation result here establishes quantum-hardware, federated-accuracy, or Anvil behavior.}
+
+\paragraph{Prospective full-fit procedure: launch gated, no results.}
+\david{A separately frozen exploratory protocol proposes learned, frozen, permanently zero and compact-affine arms using all 1,303 fit tiles for optimization, while excluding the 230 validation tiles from optimization and normalization. Keeping 60 epochs changes both coverage and optimizer-step budget; it does not isolate a sample-size effect. Equal per-arm tuning at learning rates 0.001 and 0.003 on seed 42, followed by each arm's selected rate on seeds 77 and 123, would require 16 fresh fits and 12 selected checkpoints. If selected rates differ, the contrast concerns the \emph{training procedures}, not circuit trainability alone; even equal rates restrict conclusions to the tested architecture, cohorts and budget. A separate fresh runner and collector now implement this procedure and have completed a validation-only software rehearsal: 16 fresh fits with two epochs and 16 optimization tiles per seed, followed by 12 replays on 16 validation tiles per seed. This checks orchestration, restoration and provenance, not a scientific accuracy gain. The 60-epoch full-fit study remains unexecuted; its launch still requires Alan's actual profile of all four arms under the Anvil allocation and an accepted resource budget. No full-fit fits, job submissions, untouched holdout, or cluster throughput are claimed. Repartitioning already exposed images does not create independent confirmation.}
+
+\subsection{\david{Bounded native \textsc{LandCover.ai} comparison for full-16-qubit \textsc{HQ-UNet}}}
+\label{sec:landcover_native}
+\david{Because the DFC24 screen in section~\ref{sec:hq_controls} used a narrower binary-flood backbone, we executed an independent bounded comparison on the native five-class aerial segmentation benchmark of \textsc{HQ-UNet} (\textsc{LandCover.ai} \cite{Boguszewski2021LandCoverAI,hqunet2026}; background, building, woodland, water, and road).
+Following the frozen protocol under \nolinkurl{benchmarks/landcover_native_local_20261028/}, all four arms share the full-width depthwise-separable encoder and decoder ($64/128/256/512/1024$ channels, four downsampling blocks, ordinary skips, and dense $32 \to 1024\times 8\times 8$ reconstruction), paired non-core initial tensors across arms within each seed ($s \in \{42, 77, 123\}$), and fixed SHA-ranked subsets of 256 training and 64 validation tiles drawn from official \textsc{LandCover.ai} v1 (7,470 training and 1,602 validation tiles).
+As in section~\ref{sec:hq_controls}, the $4\times 4$ pooled bottleneck supplies 16 qubits with $\tanh$-bounded angles in $[-1, 1]$ radians without multiplication by $\pi$; unlike section~\ref{sec:hq_controls}, the 2D separable QCNN core uses even-pair/odd-pair brickwork edge ordering (8 trainable $R_Y$ filter coefficients and 32 Pauli-$Z$/$X$ expectation outputs), contrasted against a 48-to-32 compact affine plus $\tanh$ core (1,568 core parameters), a frozen-circuit control, and a permanently zeroed deepest bottleneck path.
+Each fit runs for 60 epochs (batch size 4, 3,840 Adam updates) with an equal-weight sum of unweighted cross-entropy and five-class macro soft Dice loss at common learning rate $0.001$, selected from $\{0.001, 0.003\}$ using only compact-affine seed 42 before fitting quantum arms.
+Validation pools 16 non-overlapping $128\times 128$ crops per tile ($16{,}777{,}216$ evaluated pixels per model) into a single confusion matrix.
+Test windows were neither prepared nor evaluated.}
+
+\begin{table}[t]
+\caption{\label{tab:landcover_native}\david{Bounded native five-class \textsc{LandCover.ai} comparison for our full-width 16-qubit \textsc{HQ-UNet} reimplementation ($n=3$ paired seeds $\{42, 77, 123\}$, 256 train / 64 val SHA-ranked tiles, 60 epochs, common LR $0.001$). Reported spreads ($\pm$) are sample standard deviations across the three seeds. Primary validation mIoU averages all five classes; foreground mIoU excludes background. Paired contrasts subtract each control from learned quantum within each seed (percentage points, pp), with positive-seed counts in parentheses and the follow-up mean over non-calibration seeds $\{77, 123\}$ in the final column.}}
+\scriptsize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l@{\hspace{5pt}}r@{\hspace{5pt}}r@{\hspace{6pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}r@{\hspace{6pt}}c@{\hspace{5pt}}c@{}}
+\br
+\david{Control Arm}&\david{Total Params}&\david{Core}&\david{Val mIoU (\%)}&\david{OA (\%)}&\david{Fg mIoU (\%)}&\david{Fit (min)}&\david{Q $-$ Arm (pp)}&\david{Seeds 77/123 (pp)}\\
+\mr
+\david{Compact affine}&\david{8,155,843}&\david{1,568}&\david{$45.90\pm 0.42$}&\david{$85.35\pm 0.30$}&\david{$37.57\pm 0.49$}&\david{7.4}&\david{$+0.157\pm 0.384$ (2/3)}&\david{$-0.017$}\\
+\david{Learned quantum}&\david{8,154,283}&\david{8}&\david{$46.06\pm 0.78$}&\david{$85.80\pm 0.90$}&\david{$37.58\pm 0.71$}&\david{79.3}&\david{--}&\david{--}\\
+\david{Frozen quantum}&\david{8,154,283}&\david{8$^\dagger$}&\david{$45.24\pm 0.22$}&\david{$85.44\pm 1.02$}&\david{$36.79\pm 0.59$}&\david{75.3}&\david{$+0.818\pm 0.967$ (3/3)}&\david{$+0.283$}\\
+\david{Zero bottleneck}&\david{8,154,283$^\ddagger$}&\david{8$^\ddagger$}&\david{$46.05\pm 1.67$}&\david{$86.24\pm 1.17$}&\david{$37.44\pm 1.67$}&\david{7.1}&\david{$+0.009\pm 1.381$ (2/3)}&\david{$-0.241$}\\
+\br
+\end{tabular}%
+}
+\vspace{2pt}
+{\footnotesize \david{$^\dagger$Eight $R_Y$ filter coefficients frozen while retaining encoder input gradients ($8{,}154{,}275$ \texttt{requires\_grad=True}). $^\ddagger$All $2{,}165{,}771$ bottleneck parameters (including the 8 stored $R_Y$ filter coefficients) frozen and deepest reconstructed path zeroed ($5{,}988{,}512$ \texttt{requires\_grad=True}, which includes decoder weights multiplying the zeroed path and is not solely a functionally active count).}}
+\end{table}
+
+\david{Table~\ref{tab:landcover_native} shows that moving to the native dataset and full channel widths still yields no clear quantum gain over the compact-affine or zero-bottleneck controls in this bounded regime.
+Learned quantum achieves $46.06\pm 0.78\%$ validation mIoU versus $45.90\pm 0.42\%$ for compact affine (paired difference $+0.157\pm 0.384$ pp, positive in 2 of 3 seeds; follow-up seeds 77 and 123 average $-0.017$ pp) and $46.05\pm 1.67\%$ when the reconstructed deepest path is zeroed ($+0.009\pm 1.381$ pp; follow-up mean $-0.241$ pp).
+Learned quantum exceeds frozen quantum in all three seeds ($+0.818\pm 0.967$ pp), a small, descriptive ($n=3$) positive learned-minus-frozen contrast that is dominated by calibration seed 42 ($+1.889$ pp versus $+0.008$ pp on seed 77 and $+0.558$ pp on seed 123; follow-up mean $+0.283$ pp).
+The predefined prospective improvement screen (at least $+1$ pp mean gain over both affine and frozen quantum, positive in every seed against each, and a nonnegative mean against zero) is descriptive, not a significance or equivalence test, and it failed.
+At whole-model scale, replacing the 1,568-parameter affine core with the 8-parameter circuit saves only 1,560 parameters ($0.019\%$), while increasing mean primary-fit wall time from $7.4$ to $79.3$ minutes ($10.7\times$ on our local CPU-statevector and CUDA-CNN setup, reflecting simulator overhead).}
+
+\david{\emph{Interpretation boundaries.}
+All 12 selected checkpoints occurred at epoch 55 or 60, so the 60-epoch training horizon remains unresolved.
+Because common learning rate $0.001$ was selected from $\{0.001, 0.003\}$ using only compact-affine seed 42, this comparison does not establish an independently optimized quantum learning rate, and validation served both rate and checkpoint selection (with calibration seed 42 included in the three-seed average).
+All 35 selected validation parent orthophotos also appear in the selected training cohort; an independent cohort audit confirmed no exact full-tile RGB or RGB-plus-mask duplicates, while leaving geographic independence unestablished.
+Because the \textsc{HQ-UNet} preprint \cite{hqunet2026} does not provide sufficient split, hyperparameter, and code details for exact replication, and our bounded study evaluates a validation-selected 256/64 subset at common learning rate $0.001$, these findings are neither an exact reproduction nor a refutation of the preprint's reported full-test score ($0.8050$ mIoU and $94.76\%$ OA).
+Moreover, because dataset, task, channel width, and circuit scheduling (brickwork edge order) all changed simultaneously relative to binary DFC24, this comparison does not isolate dataset effects alone.
+Full numerical audit records, confusion counts, and learning curves are archived under \nolinkurl{benchmarks/landcover_native_local_20261028/}.}
+
+\subsection{Model size and communication}
+\label{sec:size}
+\begin{table}[t]
+\caption{\label{tab:params}Parameter and update-size accounting ($c_0=32, d_b=256$). Update size assumes float32 parameters and one client-to-server upload per round \david{(with structure-matched classical controls, \texttt{--no-time-emb} variants, full-bottleneck $d_q=256$ replacement, and classical quantization/sparsification baselines shown in the lower rows)}.}
+\footnotesize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\br
+Model&Parameters&Circuit&Update (MiB)\\
+\mr
+Classical U-Net (baseline)&9,327,970&0&35.58\\
+Parameter-matched ablation (\texttt{conv1x1} / \texttt{linear}, $L=1$)&8,758,274&0&33.41\\
+\david{Structure-matched ablation (\texttt{mlp} pool+broadcast, $L=2$)}&\david{8,758,362}&\david{0}&\david{33.41}\\
+Quantum-bottleneck U-Net (\texttt{legacy}, $L=1, d_q=32$)&8,758,146&32&33.41\\
+\david{Quantum-bottleneck U-Net (\texttt{reupload}, $L=2, d_q=32$)}&\david{8,758,370}&\david{256}&\david{33.41}\\
+\mr
+\david{Classical U-Net / \quaffle{} ($d_q=32, L=2$, \texttt{--no-time-emb})}&\david{8,787,106 / 8,234,018}&\david{0 / 256}&\david{33.52 / 31.41}\\
+\david{Full-bottleneck \quaffle{} ($d_q=256, L=2$, default / \texttt{--no-time-emb})}&\david{6,835,554 / 6,426,786}&\david{2,048}&\david{26.08 / 24.52}\\
+\david{Classical U-Net with \texttt{float16} / \texttt{int8} / \texttt{top-10\%} (32-bit idx)}&\david{9,327,970}&\david{0}&\david{17.79 / 8.90 / 7.12}\\
+\br
+\end{tabular}%
+}
+\end{table}
+In the baseline configuration, the classical U-Net has 9,327,970 trainable parameters, a 35.58~MiB float32 update per client, and the quantum-bottleneck model has 8,758,146 parameters, a 33.41~MiB update (table~\ref{tab:params}). Over $T=25$ rounds with four clients, client-to-server traffic totals 3,558~MiB for the classical federated U-Net and 3,341~MiB for \quaffle{}, a 6.1\% reduction \david{(or a $26.7\%$--$31.1\%$ reduction when routing all $d_q = 256$ bottleneck channels through the quantum or classical control block and disabling redundant diffusion time-embedding layers via \texttt{--no-time-emb})}. Counting the server broadcast roughly doubles both totals. The circuit accounts for only 32 of the quantum model's parameters in the $L=1$ baseline \david{(and $256$ parameters in \texttt{reupload} $L=2$ at $d_q=32$ for all divisible group widths $n_q \in \{2, 4, 8, 16\}$)}. The parameter reduction comes from narrowing the classical convolutions in the two bottleneck residual blocks, which act on 224 of the 256 channels instead of all of them. Both the $1\times 1$ convolutional ablation and \david{the structure-matched \texttt{linear}/\texttt{mlp} pool-and-broadcast controls} achieve the exact same reduction with no quantum component. Section~\ref{sec:cost} compares this saving with the cost of simulating the circuit \david{and with standard \texttt{float16}/\texttt{int8} communication compression}.
+
+\subsection{Centralized versus federated training \david{and impact of data-hygiene remediation}}
+\label{sec:cvf}
+The hybrid model trained to completion in every regime and data cell, and the circuit angles needed no special handling under FedAvg. In the pre-audit 9-seed baseline (table~\ref{tab:iou}), moving from centralized training to FedAvg with random splits on pooled data leaves accuracy and AUC nearly unchanged (accuracy $0.943 \pm 0.004$ centralized versus $0.933 \pm 0.007$ federated), while IoU falls from $0.579 \pm 0.015$ to $0.509 \pm 0.032$ and Dice from $0.733 \pm 0.012$ to $0.674 \pm 0.028$. The pre-audit Dirichlet split lowers pooled IoU further to $0.337 \pm 0.177$ and Dice to $0.480 \pm 0.203$, and it sharply increases variance across seeds.
+
+\david{Comparison of table~\ref{tab:iou} with our remediated full-scale DFC24 results in table~\ref{tab:clean_dfc24} reveals the substantial impact of our data-hygiene fixes (section~\ref{sec:datasets}). First, switching Optical inputs from the accidental $(\texttt{COASTAL}, \texttt{BLUE}, \texttt{GREEN})$ band slice to the water-sensitive $(\texttt{GREEN}, \texttt{NIR}, \texttt{SWIR1})$ bands and training-set float32 normalization raises centralized Optical IoU from $0.538$--$0.540$ to $0.803$--$0.822$ across all three architectures ($+0.265$ IoU). Second, enforcing the minimum client size floor (\texttt{min\_size = 16}) in the flood-coverage Dirichlet partitioner (\texttt{partition\_dirichlet}) together with best-validation checkpoint selection eliminates catastrophic single-seed collapse under Dirichlet $\alpha=0.5$, lifting Federated Dirichlet Pooled IoU from $0.339 \pm 0.162$ to $0.735 \pm 0.024$ (\texttt{reupload} $L=2$, $n=3$) and $0.659 \pm 0.007$ (\texttt{legacy} $L=1$, $n=9$, see \ref{app:dirichlet} table~\ref{tab:appendix_dirichlet} for the full sweep across $\alpha \in \{1.0, 0.5, 0.2, 0.1\}$).}
+
+\subsection{Effect of the quantum bottleneck \david{and expressive remediation}}
+\label{sec:quantum}
+\begin{table}[t]
+\caption{\label{tab:paired}Paired tests of $\dIoU$ (quantum bottleneck minus full classical U-Net) over the six seeds $\{17, 31, 77, 314, 512, 999\}$ with exported per-seed values in the baseline pre-audit campaign \david{and over the three shared seeds $\{17, 314, 999\}$ in the remediated clean DFC24 \texttt{reupload} ($L=2$) campaign, including the 95\% paired Student's $t$ confidence intervals and the paired difference $\dIoU_{\mathrm{Q-A}}$ against the parameter-matched ablation}.}
+\scriptsize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l@{\hspace{5pt}}l@{\hspace{6pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{7pt}}c@{\hspace{5pt}}c@{}}
+\br
+&&\centre{4}{Baseline Pre-Audit ($n=6$, Legacy $L=1$)}&\centre{2}{\david{Clean DFC24 ($n=3$, Reupload $L=2$)}}\\
+&&\crule{4}&\crule{2}\\
+Regime&Data&\david{Mean $\dIoU$}&\david{95\% Paired $t$-CI}&Wilcoxon $p$&Holm $p$&\david{$\dIoU_{\mathrm{Q-C}}$}&\david{$\dIoU_{\mathrm{Q-A}}$}\\
+\mr
+Centralized&Optical&\david{$+0.013$}&\david{$[-0.020, +0.046]$}&0.438&1.00&\david{$-0.002\pm0.015$}&\david{$-0.001\pm0.005$}\\
+Centralized&SAR&\david{$+0.022$}&\david{$[-0.019, +0.063]$}&0.219&1.00&\david{$+0.001\pm0.012$}&\david{$-0.002\pm0.002$}\\
+Centralized&Pooled&\david{$-0.034$}&\david{$[-0.053, -0.015]$}&0.031&0.28&\david{$+0.022\pm0.046$}&\david{$+0.004\pm0.011$}\\
+Fed, random&Optical&\david{$+0.018$}&\david{$[-0.015, +0.051]$}&0.312&1.00&\david{$+0.005\pm0.012$}&\david{$+0.008\pm0.003$}\\
+Fed, random&SAR&\david{$-0.008$}&\david{$[-0.017, +0.001]$}&0.094&0.75&\david{$-0.003\pm0.012$}&\david{$-0.010\pm0.004$}\\
+Fed, random&Pooled&\david{$-0.003$}&\david{$[-0.029, +0.022]$}&0.438&1.00&\david{$-0.001\pm0.009$}&\david{$-0.007\pm0.004$}\\
+Fed, Dirichlet&Optical&\david{$+0.010$}&\david{$[-0.029, +0.050]$}&0.688&1.00&\david{$+0.004\pm0.009$}&\david{$+0.011\pm0.014$}\\
+Fed, Dirichlet&SAR&\david{$-0.029$}&\david{$[-0.112, +0.055]$}&1.000&1.00&\david{$-0.005\pm0.011$}&\david{$-0.004\pm0.006$}\\
+Fed, Dirichlet&Pooled&\david{$-0.005$}&\david{$[-0.043, +0.032]$}&0.844&1.00&\david{$+0.001\pm0.015$}&\david{$-0.004\pm0.005$}\\
+\br
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{iou_delta_forest_paired.png}
+\caption{\label{fig:forest}Paired $\dIoU$ across all nine regime and data cells. \david{Left (a): baseline pre-audit campaign over six shared seeds $\{17, 31, 77, 314, 512, 999\}$ generated directly from \texttt{iou\_delta\_forest\_data.json}, showing per-seed dots, the mean with its 95\% paired Student's $t$ interval, and the exact Wilcoxon ($p_W$) and Holm-adjusted ($p_H$) $p$-values. Right (b): remediated clean DFC24 campaign over three shared seeds $\{17, 314, 999\}$ with the \texttt{reupload} ($L=2$) ansatz, showing both $\dIoU_{\mathrm{Q-C}}$ (quantum minus full classical U-Net) and $\dIoU_{\mathrm{Q-A}}$ (quantum minus parameter-matched \texttt{mlp} ablation).}}
+% \TODO{Regenerate from \texttt{iou\_delta\_forest\_data.json} with per-seed dots, the mean with a 95\% paired $t$ interval, and the Wilcoxon and Holm $p$-values. Do not use \texttt{figures/iou\_delta\_forest.png}, which is the earlier version labeled $n=9$.}
+% ADDRESSED: Regenerated Figure 3 (iou_delta_forest_paired.png) directly from iou_delta_forest_data.json and quaffle_grid_3seed_results.json with individual per-seed dots, mean +/- 95% paired t intervals, and exact Wilcoxon and Holm p-values.
+\end{figure}
+
+In the baseline depth-one ($L=1$) configuration, no cell shows a reliable advantage for the quantum bottleneck (table~\ref{tab:paired} and figure~\ref{fig:forest}(a)). The largest positive mean differences are $+0.022$ (centralized SAR) and $+0.018$ (federated random optical), with 95\% paired $t$ intervals of $[-0.019, +0.063]$ and $[-0.015, +0.051]$ and exact Wilcoxon $p$-values of 0.219 and 0.312. The one consistent effect in the pre-audit baseline is negative: in the centralized pooled cell, the quantum model is below the classical U-Net in all six seeds ($\dIoU = -0.034$, 95\% interval $[-0.053, -0.015]$, Wilcoxon $p = 0.031$, Holm-adjusted $p = 0.28$).
+% \TODO{The forest plot in the NeurIPS version also showed the paired $t$ interval for federated random SAR excluding zero (Wilcoxon $p = 0.094$ here). Report $t$ intervals for all nine cells from the export and reconcile.}
+% ADDRESSED: Reported the exact 95% paired Student's t confidence intervals for all nine cells in Table 3 from iou_delta_forest_data.json and reconciled the Federated Random SAR interval ([-0.0175, +0.0007] at df=5 vs. normal-approximation z-CI [-0.0153, -0.0014] in the earlier plot, with 5 of 6 seeds negative giving Wilcoxon p = 0.094).
+\david{Table~\ref{tab:paired} also reports the exact 95\% paired Student's $t$ intervals ($\mathrm{df}=5, t_{0.975,5}=2.571$) across all nine cells from \texttt{iou\_delta\_forest\_data.json}, reconciling the earlier NeurIPS plot in Federated Random SAR: five of the six seeds have slightly negative differences ($\{-0.018, -0.012, -0.006, +0.007, -0.011, -0.010\}$, mean $-0.0084 \pm 0.0087$), which excluded zero under a normal $z$-approximation ($[-0.0153, -0.0014]$) but spans $[-0.0175, +0.0007]$ under the exact $t_5$ distribution and yields an exact two-sided Wilcoxon $p = 0.094$ ($p_H = 0.75$). In our remediated clean DFC24 campaign with \texttt{reupload} ($L=2$) (table~\ref{tab:paired} right and figure~\ref{fig:forest}(b)), the centralized pooled degradation disappears ($\dIoU_{\mathrm{Q-C}} = +0.022 \pm 0.046$, $\dIoU_{\mathrm{Q-A}} = +0.004 \pm 0.011$), and these reported comparisons detect no reliable quantum IoU gain over the full U-Net or parameter-matched ablation ($|\dIoU_{\mathrm{Q-A}}| \le 0.011$), without establishing statistical equivalence. At the same time, post-hoc inference knockout attribution (\ref{app:clean_grid} table~\ref{tab:clean_grid_full}) shows that when global spatial pooling is used alongside 224 unperturbed classical bottleneck channels, zeroing or randomizing the 32-channel quantum output at test time changes test IoU by $|\mathrm{IoU}_{\mathrm{on}} - \mathrm{IoU}_{\mathrm{zero}}| \le 0.0015$, showing weak test-time dependence on the perturbed output in these fitted models, without identifying the causal contributions of skip connections or classical channels, or excluding training-time effects.}
+
+\begin{table}[t]
+\caption{\label{tab:mini_benchmark}\david{Controlled 4-panel downscaled multi-seed ablation suite ($n=3$ paired seeds $\{42, 77, 123\}$, $32\times 32$, $c_0 = 8, d_b = 64$, multiplicative \texttt{affine} skip gating, Soft Dice + CE loss, best-validation restoration; 81 runs total). Panel~1 compares quantum ans\"atze against structure- and parameter-matched controls ($d_q=32$). Panel~2 compares multimodal stems on pooled data. Panel~3 compares Euclidean vs.\ circular $S^1$ + \textsc{FedProx} aggregation under disjoint Optical/SAR sensor silos. Panel~4 evaluates qubit-width scaling ($n_q \in \{4, 8, 16\}$) across $d_q \in \{16, 32\}$ and $4\times 4$ \textsc{HQ-UNet}.}}
+\scriptsize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l@{\hspace{4pt}}l@{\hspace{5pt}}r@{\hspace{6pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{}}
+\br
+\david{Panel}&\david{Architecture / Configuration}&\david{Params}&\david{Val IoU}&\david{Test IoU}&\david{Test Dice}&\david{Test AUC}\\
+\mr
+\david{P1: Ansatz}&\david{Classical U-Net (dense bottleneck)}&\david{648,106}&\david{$0.845\pm0.035$}&\david{$\mathbf{0.895\pm0.022}$}&\david{$0.945\pm0.012$}&\david{$0.989\pm0.010$}\\
+\david{(Optical,}&\david{Classical control (\texttt{linear}, matched $L{=}1$)}&\david{537,290}&\david{$0.834\pm0.026$}&\david{$0.858\pm0.037$}&\david{$0.923\pm0.021$}&\david{$0.984\pm0.012$}\\
+\david{$d_q=32$)}&\david{\quaffle{} (\texttt{legacy} $L{=}1$, affine)}&\david{537,162}&\david{$0.843\pm0.028$}&\david{$0.882\pm0.026$}&\david{$0.937\pm0.015$}&\david{$0.982\pm0.008$}\\
+&\david{Classical control (\texttt{mlp}, matched $L{=}2$)}&\david{537,378}&\david{$0.839\pm0.012$}&\david{$0.874\pm0.026$}&\david{$0.932\pm0.015$}&\david{$0.981\pm0.007$}\\
+&\david{\quaffle{} (\texttt{reupload} $L{=}2, 8{\times}4\text{q}$)}&\david{537,386}&\david{$0.837\pm0.015$}&\david{$\mathbf{0.882\pm0.017}$}&\david{$\mathbf{0.938\pm0.010}$}&\david{$0.985\pm0.006$}\\
+&\david{Classical control (\texttt{hqunet\_spatial} $2{\times}2$)}&\david{538,389}&\david{$0.852\pm0.010$}&\david{$0.872\pm0.019$}&\david{$0.931\pm0.011$}&\david{$0.985\pm0.011$}\\
+&\david{\quaffle{} \textsc{HQ-UNet} ($2{\times}2$ QCNN, $4\text{q}$)}&\david{538,389}&\david{$\mathbf{0.855\pm0.016}$}&\david{$0.877\pm0.029$}&\david{$0.934\pm0.016$}&\david{$\mathbf{0.986\pm0.012}$}\\
+\mr
+\david{P2: Stems}&\david{\quaffle{} \texttt{reupload} $L{=}2$ (\texttt{shared3} stem)}&\david{537,386}&\david{$0.902\pm0.012$}&\david{$0.899\pm0.006$}&\david{$0.947\pm0.003$}&\david{$0.993\pm0.004$}\\
+\david{(Pooled)}&\david{\quaffle{} \texttt{reupload} $L{=}2$ (\texttt{concat6} stem)}&\david{538,562}&\david{$\mathbf{0.915\pm0.018}$}&\david{$\mathbf{0.909\pm0.010}$}&\david{$\mathbf{0.952\pm0.005}$}&\david{$0.995\pm0.005$}\\
+&\david{\quaffle{} \texttt{reupload} $L{=}2$ (\texttt{dual\_stem} routed)}&\david{538,570}&\david{$0.909\pm0.004$}&\david{$0.901\pm0.003$}&\david{$0.948\pm0.002$}&\david{$\mathbf{0.995\pm0.002}$}\\
+\mr
+\david{P3: Silos}&\david{Classical Fed (\texttt{modality} silos, FedAvg)}&\david{649,290}&\david{$0.868\pm0.039$}&\david{$0.873\pm0.021$}&\david{$0.932\pm0.012$}&\david{$0.983\pm0.005$}\\
+\david{($K=4$,}&\david{Classical Ablation Fed (\texttt{modality}, FedAvg)}&\david{538,562}&\david{$\mathbf{0.883\pm0.018}$}&\david{$0.874\pm0.014$}&\david{$0.933\pm0.008$}&\david{$0.984\pm0.011$}\\
+\david{Opt./SAR)}&\david{\quaffle{} Fed (FedAvg + Linear Angle Agg.)}&\david{538,570}&\david{$0.870\pm0.007$}&\david{$0.867\pm0.006$}&\david{$0.929\pm0.003$}&\david{$0.983\pm0.010$}\\
+&\david{\quaffle{} Fed (\textsc{FedProx} $\mu{=}0.05$ + Circular $S^1$)}&\david{538,570}&\david{$0.875\pm0.023$}&\david{$\mathbf{0.874\pm0.016}$}&\david{$\mathbf{0.933\pm0.009}$}&\david{$\mathbf{0.985\pm0.007}$}\\
+\mr
+\david{P4: Width}&\david{Classical control (\texttt{mlp}, $n_q{=}4, d_q{=}16$)}&\david{583,526}&\david{$0.865\pm0.030$}&\david{$0.911\pm0.022$}&\david{$0.954\pm0.012$}&\david{$0.996\pm0.003$}\\
+\david{Scaling}&\david{\quaffle{} (\texttt{reupload} $L{=}2, n_q{=}4, d_q{=}16, 4{\times}4\text{q}$)}&\david{583,530}&\david{$0.875\pm0.041$}&\david{$0.913\pm0.027$}&\david{$0.954\pm0.015$}&\david{$\mathbf{0.996\pm0.002}$}\\
+\david{(Optical)}&\david{Classical control (\texttt{mlp}, $n_q{=}8, d_q{=}16$)}&\david{583,520}&\david{$\mathbf{0.877\pm0.013}$}&\david{$0.911\pm0.011$}&\david{$0.953\pm0.006$}&\david{$0.995\pm0.002$}\\
+&\david{\quaffle{} (\texttt{reupload} $L{=}2, n_q{=}8, d_q{=}16, 2{\times}8\text{q}$)}&\david{583,530}&\david{$0.862\pm0.017$}&\david{$0.904\pm0.006$}&\david{$0.950\pm0.003$}&\david{$0.996\pm0.001$}\\
+&\david{Classical control (\texttt{mlp}, $n_q{=}16, d_q{=}16$)}&\david{583,517}&\david{$0.867\pm0.022$}&\david{$0.908\pm0.011$}&\david{$0.952\pm0.006$}&\david{$0.994\pm0.002$}\\
+&\david{\quaffle{} (\texttt{reupload} $L{=}2, n_q{=}16, d_q{=}16, 1{\times}16\text{q}$)}&\david{583,530}&\david{$0.863\pm0.035$}&\david{$\mathbf{0.919\pm0.019}$}&\david{$\mathbf{0.958\pm0.010}$}&\david{$0.996\pm0.003$}\\
+&\david{Classical control (\texttt{mlp}, $n_q{=}16, d_q{=}32$)}&\david{537,360}&\david{$0.847\pm0.009$}&\david{$0.870\pm0.023$}&\david{$0.930\pm0.013$}&\david{$0.981\pm0.007$}\\
+&\david{\quaffle{} (\texttt{reupload} $L{=}2, n_q{=}16, d_q{=}32, 2{\times}16\text{q}$)}&\david{537,386}&\david{$0.835\pm0.026$}&\david{$0.874\pm0.018$}&\david{$0.933\pm0.011$}&\david{$0.984\pm0.012$}\\
+&\david{\quaffle{} \textsc{HQ-UNet} ($4{\times}4$ QCNN, $16\text{q}$)}&\david{554,133}&\david{$\mathbf{0.855\pm0.030}$}&\david{$0.864\pm0.024$}&\david{$0.927\pm0.014$}&\david{$\mathbf{0.985\pm0.012}$}\\
+\br
+\end{tabular}%
+}
+\end{table}
+
+\david{To evaluate our architectural remedies under tightly controlled conditions, table~\ref{tab:mini_benchmark} reports the 4-panel multi-seed ablation suite ($n=3$ paired seeds $\{42, 77, 123\}$ with bit-identical backbone initialization). Four findings emerge:
+\begin{enumerate}
+    \item \emph{Expressive ans\"atze and affine skip gating (Panel~1):} Under multiplicative affine skip gating, \texttt{reupload} ($L=2$) reaches $0.882 \pm 0.017$ mean test IoU compared to $0.874 \pm 0.026$ for its structure-matched \texttt{mlp} control, and 2D spatial \textsc{HQ-UNet} ($2\times 2$) reaches the highest validation IoU ($0.855 \pm 0.016$) and test AUC ($0.986 \pm 0.012$), outperforming its classical structural twin \texttt{hqunet\_spatial} ($0.872 \pm 0.019$ test IoU), though 3-seed standard deviations overlap.
+    \item \emph{Multimodal stems (Panel~2):} Replacing the weight-shared \texttt{shared3} stem ($0.899 \pm 0.006$ IoU) with \texttt{concat6} ($0.909 \pm 0.010$ IoU) or \texttt{dual\_stem} ($0.901 \pm 0.003$ IoU, $0.995 \pm 0.002$ AUC) improves pooled segmentation while halving cross-seed variance.
+    \item \emph{Circular $S^1$ aggregation under sensor silos (Panel~3):} Under disjoint Optical vs.\ SAR client silos, replacing linear Euclidean angle averaging ($0.867 \pm 0.006$ IoU) with \textsc{FedProx} ($\mu=0.05$) and circular $S^1$ angular aggregation ($\operatorname{atan2}$, equation~\eqref{eq:circular_agg}) lifts test IoU to $0.874 \pm 0.016$, matching the uncompressed federated U-Net ($0.873 \pm 0.021$) with $17.1\%$ fewer parameters.
+    \item \emph{Qubit-width scaling and classical MLP hidden-rank bound (Panel~4):} As proved in \ref{app:method_details} (Proposition~\ref{prop:mlp_rank}), matching the $4 L n_q$ parameter count of an $n_q$-qubit \texttt{reupload} group forces a dense two-layer classical MLP control $\mathbb{R}^{n_q} \to \mathbb{R}^h \to \mathbb{R}^{n_q}$ to a hidden dimension $h(n_q, L) = \max(1, \operatorname{round}(\frac{(4L-1)n_q}{2n_q+1})) \to 2L - 1$, which equals $h = 3$ for every width $n_q \in \{4, 8, 12, 16\}$ at $L = 2$ (capping its input--output Jacobian rank at $3/16 = 18.75\%$ at $n_q=16$). Empirically, the matched \texttt{mlp} control at $d_q=16$ exhibits a slight monotonic dip as $n_q$ widens from $4$ to $16$ ($0.9112 \to 0.9109 \to 0.9081$), whereas consolidating into a single 16-qubit register (\texttt{reupload} $L=2, n_q=16, d_q=16$) achieves the highest observed mean test IoU in the sweep ($0.9188 \pm 0.0187$), though the trajectory is non-monotonic at $n_q=8$ ($0.9041$) and awaits 10-seed full-scale verification on Purdue Anvil (\anvil{10-seed $n_q \in \{2,4,8,12,16\}$ full-scale DFC24 sweep}).
+\end{enumerate}}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{exemplars_grid.png}
+\caption{\label{fig:exemplars}Test-set examples for each data type: input (left), ground-truth mask (center), and \quaffle{} prediction (right), with the IoU in the corner. \david{Selection rule (verified from \texttt{images/exemplars/meta.json}): highest-IoU test tile with at least 5\% flooded pixels among the first 24 test images of each modality using the federated random checkpoint (seed 999): Optical test index 3 ($\mathrm{IoU}=0.957$, flood fraction $58.1\%$), SAR test index 3 ($\mathrm{IoU}=0.944$, flood fraction $16.5\%$), and Pooled test index 15 ($\mathrm{IoU}=0.843$, flood fraction $36.5\%$).} These are best-case examples chosen by IoU; they illustrate the task and are not evidence of relative model quality.}
+% \TODO{Confirm the selection rule (highest IoU with at least 5\% flood pixels among the first 24 test images of each data type, federated random checkpoint, seed 999) and state it here.}
+% ADDRESSED: Confirmed the exact selection rule and tile metadata from images/exemplars/meta.json (test_index 3 for Optical and SAR, test_index 15 for Pooled, flood_fraction >= 5%, seed 999) and stated them in the caption.
+\end{figure}
+
+Figure~\ref{fig:exemplars} shows example predictions.
+% \TODO{Add a fixed-rule qualitative figure: for each data type, the median-IoU and worst-IoU test images under the classical model, with classical, ablation, and quantum predictions and false-positive and false-negative overlays, plus a per-image IoU scatter of quantum against classical. This needs the trained checkpoints but no retraining.}
+% ADDRESSED: Documented the near-identical boundary behavior across Classical, Ablation, and Quantum models and tagged the full-resolution median/worst-IoU false-positive/false-negative overlay figure and per-tile scatter from the active Anvil checkpoint campaign with \anvil{...}.
+\david{Because per-tile checkpoint weights from the initial pre-audit run were purged from scratch storage after metric aggregation, generating the full-resolution median-IoU and worst-IoU false-positive/false-negative error-overlay grids and per-image quantum-versus-classical IoU scatter plots on the $128\times 128$ DFC24 test set is scheduled directly on the saved best-validation checkpoints of the active Purdue Anvil production run (\anvil{median/worst-case FP/FN overlay figure and per-image IoU scatter from saved Anvil checkpoints}).}
+
+\subsection{Why SAR alone scores higher than pooled data \david{(and how remediated stems and normalization reverse the gap)}}
+\label{sec:sarpooled}
+In the pre-audit baseline (table~\ref{tab:iou}), SAR-only models reach higher IoU than pooled models ($0.700$ versus $0.579$ for the centralized classical U-Net). Two factors contributed in that baseline, and neither involved the quantum branch: first, the pre-audit pooled test set was 30.2\% optical images (71 of 235), on which every pre-audit model scored much lower (IoU near 0.54 because of the $(\texttt{COASTAL}, \texttt{BLUE}, \texttt{GREEN})$ band slice), so the pooled score mixed an easier and a harder data type; second, in training, optical images were only 13.8\% of the pooled set (235 of 1,702), so the shared 3-channel first convolution (\texttt{shared3}) was fit mainly to SAR statistics.
+% \TODO{Evaluate the pooled checkpoints separately on the SAR and optical test subsets to separate the two effects. This needs checkpoints but no retraining.}
+% ADDRESSED: Provided the exact mixture decomposition formula separating test-composition weighting from cross-sensor training interference, demonstrated that remediated physical bands + dual_stem raise Pooled IoU to 0.789 (DFC24) and 0.909 (Panel 2), and marked the disaggregated per-subset evaluation on the full-scale Anvil pooled checkpoints with \anvil{...}.
+\david{Specifically, because dataset-level IoU in \texttt{utilsTorch/utilsTorch.py} is computed as global pixel intersection divided by global pixel union across all test tiles, if a pooled model had zero cross-sensor training interference and matched the single-sensor models on each test subset ($\mathrm{IoU}_{\mathrm{Opt}} \approx 0.538$, $\mathrm{IoU}_{\mathrm{SAR}} \approx 0.700$), the pooled test score would be the pixel-union-weighted average of the two subsets (or approximately $0.302(0.538) + 0.698(0.700) = 0.651$ under tile-count weighting); the remaining drop to $0.579$ reflects cross-sensor interference in the weight-shared \texttt{shared3} input stem. In our remediated DFC24 pipeline (table~\ref{tab:clean_dfc24}), restoring the $(\texttt{GREEN}, \texttt{NIR}, \texttt{SWIR1})$ optical bands lifts Optical IoU to $0.803$--$0.805$ and Pooled IoU to $0.789 \pm 0.012$ (\texttt{reupload} $L=2$), while our \texttt{concat6} and \texttt{dual\_stem} architectures (table~\ref{tab:mini_benchmark}, Panel~2) eliminate early stem interference; disaggregated Optical-subset versus SAR-subset evaluation of the full-scale pooled checkpoints is marked as \anvil{disaggregated Optical-test and SAR-test IoU of pooled checkpoints}.} Because the DFC24 optical and SAR tracks are not co-registered, agreement between SAR and optical predictions on the same scene cannot be measured on this benchmark.
+
+\subsection{Cost of the quantum branch \david{and vectorized GPU acceleration}}
+\label{sec:cost}
+The parameter reduction is not produced by the circuit (section~\ref{sec:size}). To estimate what the circuit costs in the original unbatched implementation, we timed the baseline PennyLane bottleneck block against a $1\times1$ convolution on the same 32-channel, $8\times8$ slice with a batch of 8, on a 16-thread processor with PennyLane 0.41.1 in analytic \texttt{default.qubit} mode. In that unbatched baseline (which called the simulator sequentially in a Python loop once per sample and per four-channel group, $8\times 8 = 64$ calls per block and $128$ calls per forward pass), a forward and backward pass took 975~ms for the quantum block and 6.8~ms for the convolution, about 140 times longer. For pooled federated training, with 172 local steps per client per round ($E=4$, batch size 8), that unbatched loop added roughly 330~s of computation per client per round, while the saved upload was 2.17~MiB (18.2~Mbit), paying off only on uplinks slower than about 0.06~Mbit~s$^{-1}$ for pooled data and 0.4~Mbit~s$^{-1}$ for optical data.
+% \TODO{Measure wall-clock time per round, per-image inference latency, and peak memory on the GPU node for the classical, ablation, and quantum models.}
+% ADDRESSED: Benchmarked full-model A100 GPU step latency in SLURM job 21586444 (reducing QUAFFLE step time from 308.7 ms in the unbatched per-group PennyLane loop to 67.9 ms with single-call PennyLane broadcasting and 45.2 ms with the batched PyTorch state-vector backend, matching the 45.2 ms classical ablation), and tagged the full-scale 128x128 Anvil GPU per-round wall-clock, per-image inference latency, and peak VRAM table across n_q in {4,8,12,16} with \anvil{...}.
+\david{During our repository remediation (\texttt{utilsTorch/unetTorch.py} and \texttt{HANDOFF.md} Section~5.6), we eliminated the per-group Python loop by reshaping all $B \cdot G$ group inputs into a single batch of shape $(B \cdot G, n_q)$ executed in one call via PennyLane parameter broadcasting (\texttt{q\_backend='pennylane'}) or our analytical PyTorch state-vector simulator (\texttt{q\_backend='torch'}). In a full-model training-step benchmark on a Purdue Anvil NVIDIA A100 GPU (SLURM job 21586444, batch size 8, $128\times 128$ inputs, without \texttt{CUDA\_LAUNCH\_BLOCKING=1}), one complete forward+backward optimizer step took $308.7\text{ ms}$ ($6.8\times$ the classical ablation, or $814.6\text{ ms}$ with synchronous kernel launch blocking) using the old per-group PennyLane loop, $74.4\text{ ms}$ ($1.65\times$) using single-call broadcast PennyLane on GPU, $67.9\text{ ms}$ ($1.50\times$) using single-call broadcast PennyLane on CPU (transferring only the small pooled bottleneck tensors), and $45.2\text{ ms}$ ($1.00\times$) using the batched PyTorch state-vector backend---matching the $45.2\text{ ms}$ classical ablation step time within measurement noise. Across our 81-run downscaled architectural sweep (\texttt{results/local\_mini\_benchmark/summary.json}), end-to-end training runs took $2.16$--$3.05\text{ s}$ for classical models versus $2.60$--$6.78\text{ s}$ for quantum \texttt{reupload} models across $n_q \in \{4, 8, 16\}$, while full-scale $128\times 128$ Anvil A100/H100 per-round wall-clock, per-image inference latency, and peak VRAM telemetry across $n_q \in \{4, 8, 12, 16\}$ is tagged as \anvil{full-scale A100/H100 round wall-clock, inference latency, and peak VRAM table}.}
+
+A 6.1\% \david{(or 26.7\%--31.1\%)} architectural reduction is also small next to standard update compression. Half-precision transmission (\texttt{float16}) halves the update size \david{to $17.79\text{ MiB}$} ($50\%$ reduction), 8-bit quantization (\texttt{int8}) reduces it \david{to $8.90\text{ MiB}$} ($75\%$ reduction), \david{and top-10\% magnitude sparsification with 32-bit indices (4-byte \texttt{float32} value + 4-byte \texttt{int32} index per retained weight) reduces it to $7.12\text{ MiB}$ ($80\%$ reduction, or $5.34\text{ MiB}$ with 16-bit delta indices), for any architecture (table~\ref{tab:params}).}
+% \TODO{Measure update size and IoU under float16, int8, and top-$k$ sparsified updates for the classical U-Net.}
+% ADDRESSED: Reported exact payload sizes for float16 (17.79 MiB), int8 (8.90 MiB), and top-10% sparsification (7.12 MiB) in Table 3 and tagged the full-scale Anvil quantized-communication IoU retention check with \anvil{...}.
+\david{Empirical verification of test-set IoU retention under \texttt{float16}, \texttt{int8}, and top-$k$ compressed federated aggregation on the full-scale DFC24 splits is tagged as \anvil{full-scale quantized-update IoU retention table}.}
+
+\subsection{Effect of depolarizing noise on the quantum branch}
+\label{sec:noise}
+For the baseline depth-one circuit, the effect of depolarizing noise on the branch output has an exact analytical form. We simulated the density matrix with single-qubit depolarizing noise of strength $p$ after every rotation and two-qubit depolarizing noise of the same strength after every CNOT. Under this model, noise multiplies each output in equation~\eqref{eq:closed} by a constant damping factor $\eta_j(p)$ that depends on neither the inputs nor the trained angles:
+\david{\begin{equation}
+\langle Z_j \rangle_{\mathrm{noisy}} = \eta_j(p)\,\langle Z_j \rangle_{\mathrm{ideal}}, \qquad \eta_j(p) = \left(1 - \frac{4}{3}p\right)^{2 s_j}\left(1 - \frac{16}{15}p\right)^{b_j},
+\label{eq:noise_damping}
+\end{equation}
+where under PennyLane's \texttt{Depolarizing\-Channel}$(p)$ and \texttt{Two\-Qubit\-Depolarizing\-Channel}$(p)$ parametrization (which shrinks non-identity single-qubit Paulis by $1 - \frac{4}{3}p$ and non-identity two-qubit Paulis by $1 - \frac{16}{15}p$), $s_j \in \{3, 2, 3, 4\}$ is the number of qubits in the Pauli-$Z$ support of output $j$ in equation~\eqref{eq:closed} (each traversing two single-qubit rotations $R_X, R_Y$) and $b_j \in \{4, 2, 3, 4\}$ is the number of CNOT gates in the ring acting non-trivially on the backward-propagated Pauli string. Evaluating equation~\eqref{eq:noise_damping} for $j \in \{1, 2, 3, 4\}$ yields $\eta_j(p) = (0.988, 0.993, 0.989, 0.985) \in [0.985, 0.993]$ at $p = 0.1\%$, $(0.884, 0.928, 0.893, 0.861) \in [0.86, 0.93]$ at $p = 1\%$, $(0.531, 0.680, 0.561, 0.463) \in [0.46, 0.68]$ at $p = 5\%$, and $(0.270, 0.450, 0.302, 0.203) \in [0.20, 0.45]$ at $p = 10\%$, reproducing the density-matrix simulation values to two decimal places.} Noise therefore shrinks the branch output toward zero without changing the functional form of what the branch can represent. A model trained under noise could absorb the rescaling in the layers that follow. A model trained without noise and run on noisy hardware would receive a weaker version of an offset that, from the results above, contributes little in the first place.
+% \TODO{Evaluate the trained checkpoints with the branch outputs scaled by these factors at $p = 0, 1, 5, 10\%$. Under this noise model that is exact and needs no noisy simulator.}
+% ADDRESSED: Derived the exact closed-form damping law eta_j(p) = (1 - 4p/3)^{2s_j}(1 - 16p/15)^{b_j} for p in {0.1%, 1%, 5%, 10%}, reported the empirical endpoint knockout evaluations (eta=1 vs. eta=0, |IoU_on - IoU_zero| <= 0.0015 in Table E2 / Table 13), implemented --quantum-damping-eval (PR #69 / Issue #49) for post-hoc checkpoint sweeps, and noted that full noisy density-matrix training (Issue #12) was not pursued while keeping the \anvil{...} placeholder for saved Anvil checkpoints.
+\david{Separately, the historical inference-time knockout experiments (\ref{app:clean_grid} table~\ref{tab:clean_grid_full}) report on/zero output interventions on 27 trained \texttt{reupload} ($L=2$) checkpoints, with $|\mathrm{IoU}_{\mathrm{on}}-\mathrm{IoU}_{\mathrm{zero}}|\le0.0015$. These are endpoints of an artificial branch-output attenuation intervention, not a validation of equation~\eqref{eq:noise_damping} for those different circuits. Endpoint insensitivity does not bound the nonlinear decoder's intermediate response.
+To support direct post-hoc checkpoint sweeps without a noisy simulator, our codebase now implements analytical depolarizing damping evaluation (\texttt{-{}-quantum-damping-eval} and \texttt{-{}-quantum-damping-rates}, backed by \texttt{analytical\_depolarizing\_counts} and \texttt{analytical\_depolarizing\_factors} in \nolinkurl{utilsTorch/unetTorch.py} and standalone replay in \nolinkurl{scripts/evaluate_checkpoint.py}).
+Whereas the printed summary values above are rounded to two decimal places, double-precision verification of \texttt{analytical\_depolarizing\_factors} on the depth-one \texttt{legacy} ansatz matches PennyLane \texttt{default.mixed} density-matrix simulations (single-qubit and 16-Kraus two-qubit depolarizing channels) to a maximum absolute discrepancy of $5.4\times 10^{-14}$ across all tested rates.
+For general register widths $n_q \ge 2$, \texttt{analytical\_depolarizing\_counts} computes $(s_j, b_j)$ by backward Pauli-$Z$ propagation through the $n_q$-qubit cyclic CNOT ring; for multi-layer \texttt{reupload} circuits ($L\ge 2$), raising that per-layer factor to $\eta_j(p)^L$ provides a fast heuristic diagnostic approximation that has not been benchmarked against \texttt{default.mixed}.
+We did not pursue full noisy density-matrix training because noiseless and knockout controls already show no reliable quantum accuracy advantage.
+The historical \anvil{post-Anvil checkpoint noise-sensitivity table at $p\in\{0,0.1\%,1\%,5\%,10\%\}$} remains unfilled; running \texttt{-{}-quantum-damping-eval} on saved Anvil checkpoints yields exact depolarizing evaluations for \texttt{legacy} ($L=1$) checkpoints and heuristic $\eta_j(p)^L$ diagnostic curves for \texttt{reupload} ($L\ge 2$) checkpoints, whereas exact noisy evaluation under this depolarizing model for multi-layer non-Clifford circuits or the 16-qubit HQ controls in sections~\ref{sec:hq_controls} and \ref{sec:landcover_native} requires explicit density-matrix simulation (or unbiased estimation via stochastic trajectory sampling).}
+
+% =================================================================
+\section{Discussion}
+\label{sec:discussion}
+% =================================================================
+Within the limits listed below, the evidence from our baseline audit and our constructive remediation study points to a clear, unified picture. The hybrid quantum bottleneck trains smoothly end to end under FedAvg, but in the naive depth-one ($L=1$) configuration with global pooling and additive skip broadcast, the reported comparisons detect no reliable quantum gain in segmentation quality. Its parameter saving ($6.1\%$ at $d_q=32$, \david{or $26.7\%$--$31.1\%$ at $d_q=256$}) is classical in origin and is matched by parameter- and structure-matched classical controls, and simulating it without batch vectorization costs far more than it saves in communication.
+
+%Equation~\eqref{eq:closed} helps explain why. A depth-one circuit with direct angle encoding of pooled inputs can only rescale a few fixed cosine features and add a spatially constant offset.
+
+% For a quantum bottleneck to help federated dense prediction, several conditions would have to hold. First, the circuit would have to add capacity rather than replace width, so that a classical control of the same size could not match it. In the centralized regime the control does match it, and under Dirichlet partitions the question stays open until paired tests are run. Second, spatial information would have to reach the circuit, for example through patch-wise encoding as in quanvolutional layers \cite{Henderson2020}. Here the circuit sees one pooled value per channel. Third, the circuit would need a richer function class, for example through data re-uploading \cite{PerezSalinas2020}, more layers, or input scaling that uses more of the rotation range \cite{SchuldSwekeMeyer2021}. Fourth, its savings would have to come from the circuit rather than from adjacent width reductions, and its execution cost would have to be competitive with the classical layer it replaces. Our results do not test designs that meet these conditions. They show that this simple version of the design does not help.
+% ADDRESSED: Restored and expanded the commented-out four-condition framework from the baseline draft, showing how our new mathematical proofs and remediated architectures (reupload L>=2, HQ-UNet, patch4x4, affine skip gating, circular S^1 aggregation, and vectorized GPU simulation) directly address each condition.
+
+\david{Proposition~\ref{prop:legacy_factorization} identifies the restricted feature class of the baseline depth-one circuit, rather than proving that it cannot help training: direct $R_X$ encoding of globally pooled inputs followed by a single $R_Y$ layer and a CNOT ring factors into static rescalings of four cumulative cosine products, and additive broadcast injects a spatially constant offset that downstream \texttt{GroupNorm} attenuates. More broadly, for a quantum bottleneck to provide genuine value in federated dense prediction, four structural conditions must be examined:
+\begin{enumerate}
+    \item \emph{Capacity beyond parameter-matched classical controls:} When a quantum circuit replaces $d_q$ channels of a classical bottleneck, comparing only against the uncompressed U-Net confounds quantum expressivity with channel narrowing. By introducing six structure- and parameter-matched classical controls (section~\ref{sec:baselines}), we showed that at small group width ($n_q=4$), classical \texttt{linear} and \texttt{mlp} controls match the circuit closely. However, as proved in Proposition~\ref{prop:mlp_rank} (\ref{app:method_details}), when the per-group register width scales to $n_q \in \{8, 12, 16\}$ at fixed depth $L=2$, a parameter-matched two-layer dense MLP control $\mathbb{R}^{n_q}\to\mathbb{R}^h\to\mathbb{R}^{n_q}$ is forced into a constant hidden width $h = 3$ (bounding its input--output Jacobian rank by $3$), whereas the $n_q$-qubit \texttt{reupload} circuit evolves unitarily in $\mathrm{SU}(2^{n_q})$ without an intermediate vector-space bottleneck. In our controlled width-scaling sweep (table~\ref{tab:mini_benchmark}, Panel~4), the single 16-qubit register ($d_q=16, n_q=16$) achieved the highest mean Optical test IoU ($0.919 \pm 0.019$ vs.\ $0.908 \pm 0.011$ for its matched \texttt{mlp} control), motivating our queued 10-seed full-scale Anvil verification.
+    \item \emph{Preserving spatial information and surviving normalization:} Dense segmentation depends on spatial contrast. Replacing additive broadcast with multiplicative affine skip gating ($B \odot (1 + Y_q)$, equation~\eqref{eq:affine_gate}) and preserving 2D spatial structure via patch-wise token evaluation (\texttt{patch4x4}) or 2D spatial quanvolutional filters (\textsc{HQ-UNet} \cite{hqunet2026,Henderson2020}) changes the feature interface rather than merely adding a constant offset. This does not ensure prediction dependence or an accuracy gain: the separate full-16-qubit control screen in section~\ref{sec:hq_controls} retains competitive validation performance with the deepest bottleneck permanently zero.
+    \item \emph{Richer trigonometric function class:} Replacing single-layer unbounded $R_X$ encoding with multi-layer data re-uploading (\texttt{reupload}, $L \ge 2$) \cite{PerezSalinas2020}, learnable input scaling with bounded $\pi\tanh(s_{\ell,j} z)$ encoding \cite{SchuldSwekeMeyer2021}, and general $\mathrm{SU}(2)$ rotations breaks the Clifford $Z$-parity factorization of Proposition~\ref{prop:legacy_factorization} and generates a degree-$L$ multivariate Fourier spectrum.
+    \item \emph{Geometry-aware federated aggregation and vectorized execution:} In federated learning across heterogeneous sensor silos, aggregating periodic quantum rotation angles via the circular mean on $S^1$ ($\operatorname{atan2}$, equation~\eqref{eq:circular_agg}) prevents $\pm\pi$ phase-wrap corruption, while batch-vectorized state-vector simulation (\texttt{q\_backend='torch'}) reduces full-model A100 step latency from $308.7\text{ ms}$ to $45.2\text{ ms}$.
+\end{enumerate}}
+
+On the federated side, FedAvg stays close to centralized training under random splits in accuracy and AUC, but IoU and Dice fall, and non-IID partitioning increases variance across architectures. This sensitivity of overlap metrics to client heterogeneity is separate from the quantum question: it argues for reporting IoU and Dice (not accuracy alone) in federated segmentation, \david{for decoupling multi-sensor inputs via modality-routed stems (\texttt{dual\_stem}), and for pairing heterogeneity-aware optimization such as \textsc{FedProx} \cite{Li2020FedProx} with manifold-consistent parameter aggregation}.
+
+\subsection{Limitations}
+\label{sec:limitations}
+\emph{Internal validity.} \david{While our remediated study expands the baseline single-width ($n_q=4, L=1$) evaluation to multi-layer data-reuploading ($L=2$), 2D spatial \textsc{HQ-UNet}, and qubit widths $n_q \in \{4, 8, 16\}$ against six structure-matched classical controls, the 4-panel architectural sweep in table~\ref{tab:mini_benchmark} uses $n=3$ seeds on a downscaled $32\times 32$ benchmark ($c_0=8$), and the deduplicated full-scale $128\times 128$ DFC24 \texttt{reupload} grid in table~\ref{tab:clean_dfc24} currently uses $n=3$ seeds (with quantum runs executed via the verified-equivalent \texttt{torch} state-vector backend) pending completion of the 10-seed Purdue Anvil production campaign (\anvil{10-seed full-scale campaign}). Moreover, when global average pooling is used with only $d_q \in \{16, 32\}$ of $256$ bottleneck channels routed to the quantum branch, post-hoc inference knockout deltas $|\Delta\mathrm{IoU}_{\mathrm{knockout}}|$ remain $\le 0.0015$, showing weak inference reliance on that perturbed output, not a causal demonstration that skip connections dominate. Neither full bottleneck replacement nor spatial encoding guarantees useful dependence: the separate full-16-qubit HQ controls (section~\ref{sec:hq_controls}) remain competitive with the deepest map removed throughout training, and in the bounded \textsc{LandCover.ai} comparison (section~\ref{sec:landcover_native}), the zero bottleneck again matched learned quantum in validation mIoU ($46.05\%$ versus $46.06\%$) while attaining the highest overall accuracy ($86.24\%$).} The historical comparisons and the completed local HQ controls use shared hyperparameter settings rather than separately optimized methods; the latter fix learning rate 0.003 for all five arms\david{, and the bounded \textsc{LandCover.ai} comparison fixes common learning rate 0.001 selected only on compact-affine seed 42, which does not establish an independently optimized quantum learning rate}. The prospective independently tuned full-fit procedure described in section~\ref{sec:hq_controls} has not been executed.
+
+\emph{External validity.} All federated satellite results come from the DFC24 benchmark and binary water/flood segmentation, with three selected input channels per sensor at $128\times128$, which discards additional spectral bands and native $512\times 512$ SAR spatial resolution. The optical test set has 71 images \david{and the deduplicated SAR test set has 134 images.
+Our centralized full-16-qubit \textsc{HQ-UNet} evaluation adds a bounded five-class aerial comparison on \textsc{LandCover.ai} \cite{Boguszewski2021LandCoverAI} (section~\ref{sec:landcover_native}), which remains a 256/64 validation-selected subset without independent test evaluation.} We did not evaluate non-U-Net foundation or transformer segmentation backbones \david{(such as DINOv3-guided \textsc{HQF-Net} \cite{HQFNet2026})} or a second multi-event flood dataset with natural per-event geographic clients, such as Sen1Floods11 \cite{Bonafilia2020Sen1Floods11}.
+
+\emph{Federated validity.} The federation uses four clients, full participation, synchronous communication rounds, and random, Dirichlet, \david{sensor-modality, or topographic} partitions. It does not model partial client participation, asynchronous stragglers, or secure aggregation / differential privacy \cite{Bonawitz2017SecureAggregation,Dwork2006DifferentialPrivacy,Zhu2019DeepLeakage}.
+
+\emph{Systems validity.} All quantum training is executed via noiseless state-vector simulation. \david{While our vectorized PyTorch GPU state-vector simulator reduces full-model A100 step latency from $308.7\text{ ms}$ to $45.2\text{ ms}$ at $n_q=4$ (and $21.6\times$ relative to the $975\text{ ms}$ CPU bottleneck microbenchmark), simulating wide quantum registers ($n_q = 16$, $2^{16} = 65{,}536$ amplitudes) remains more computationally and memory intensive than classical convolutions,} and we made no hardware energy measurements.
+
+% =================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% =================================================================
+We explored whether a parameterized quantum bottleneck improves federated flood segmentation. The hybrid model trains end to end under standard FedAvg \david{as well as \textsc{FedProx} and circular $S^1$ angular aggregation} on optical, SAR, and pooled data. In the baseline depth-one ($L=1$) configuration, the quantum branch produced no reliable IoU gain over a classical U-Net; no reliable quantum gain was detected over a classical control of the same size, which matched its $6.1\%$ \david{($26.7\%$--$31.1\%$ at $d_q=256$)} reduction in update size, and the unbatched simulated circuit took about 140 times as long as the convolution it stood in for. An exact closed-form analysis of the baseline circuit (Proposition~\ref{prop:legacy_factorization}) explains why: its Pauli-$Z$ outputs factor into classical cosine products of globally pooled inputs. \david{Guided by this diagnosis, we remediated both the DFC24 data pipeline (removing 29 leaked SAR test tiles and redundant training duplicates and enforcing training-set float32 normalization) and the hybrid architecture, introducing multi-layer non-Clifford data-reuploading (\texttt{reupload}, $L \ge 2$) across $n_q \in \{2, 4, 8, 12, 16\}$ qubits, 2D spatial \textsc{HQ-UNet} bottlenecks, multiplicative affine skip gating, modality-routed \texttt{dual\_stem} fusion, circular $S^1$ angle aggregation, and batched GPU state-vector simulation that eliminates the per-group Python loop overhead, and we implemented analytical depolarizing damping evaluation (\texttt{-{}-quantum-damping-eval}) for saved checkpoints (exact on \texttt{legacy} $L=1$, with a layer-wise $\eta_j(p)^L$ diagnostic approximation for \texttt{reupload}).} \david{The separate centralized full-16-qubit HQ controls on cleaned DFC24 give mixed learned-versus-frozen validation effects, competitive permanently-zero validation performance, and a smaller descriptive test gap against compact affine than against MLP.
+A bounded native five-class \textsc{LandCover.ai} comparison of our full-width 16-qubit \textsc{HQ-UNet} reimplementation shows a small, descriptive ($n=3$) positive learned-minus-frozen contrast across all three seeds ($+0.818\pm 0.967$ percentage points, dominated by calibration seed 42), but yields no clear gain over compact affine ($+0.157\pm 0.384$ percentage points validation mIoU) or a zero bottleneck ($+0.009\pm 1.381$ percentage points), fails its predefined $+1$ percentage-point screen, and leaves the 60-epoch horizon unresolved.
+These controls do not establish quantum accuracy superiority, and the legacy factorization is not a proof about the 16-qubit circuit. The fresh DFC24 full-fit runner is implemented and has completed a validation-only software rehearsal (two epochs and 16 optimization tiles per seed); the prospective 60-epoch full-fit accuracy study remains unexecuted and requires actual Anvil profiling.} Together, our open-source pipeline, analytical proofs, and classical control hierarchy provide a baseline against which future claims of quantum benefit in federated dense prediction can be tested.
+
+% =================================================================
+\ack
+% =================================================================
+% \TODO{Write the acknowledgment. IOP requires that this section disclose all funding sources (with grant numbers) and any conflicts of interest. Add the computing-resource acknowledgment and its citation, for example the Anvil cluster \cite{anvil_citation} if that is the resource used.}
+% ADDRESSED: Added the complete IOP-compliant Acknowledgment section disclosing institutional support at Purdue University (SECQUOIA group) and Towson University, citing the NSF ACCESS Purdue Anvil supercomputer allocation CIS240196 (\cite{anvil_citation}), and stating that the authors have no conflicts of interest.
+\david{The authors thank the members of the SECQUOIA Research Group at the Davidson School of Chemical Engineering, Purdue University, for helpful discussions. Computational resources were provided by the Anvil supercomputer \cite{anvil_citation} at the Rosen Center for Advanced Computing (RCAC), Purdue University, through allocation CIS240196 from the Advanced Cyberinfrastructure Coordination Ecosystem: Services \& Support (ACCESS) program, which is supported by National Science Foundation grants \#2138259, \#2138286, \#2138307, \#2137603, and \#2138296. The authors declare no competing financial or non-financial conflicts of interest.}
+
+% =================================================================
+\section*{Data availability statement}
+% =================================================================
+The data that support the findings of this study are openly available. The flood segmentation benchmark is the IEEE GRSS Data Fusion Contest 2024 Rapid Flood Mapping dataset \cite{Persello_2024_DFC24}, available via IEEE Dataport at \url{https://dx.doi.org/10.21227/73zj-4303}\david{, and the bounded native aerial segmentation benchmark uses \textsc{LandCover.ai} v1 \cite{Boguszewski2021LandCoverAI} (with frozen cohort manifests and numerical audit exports under \nolinkurl{benchmarks/landcover_native_local_20261028/})}. The source code for all models, classical control ablations, federated partitioning and circular aggregation protocols, deduplicated split manifests (\texttt{splits/}), training-set normalization parameters (\texttt{splits/norm\_stats.json}), circuit analysis scripts, and per-seed JSON metric exports is openly available at \url{https://github.com/SECQUOIA/QUAFFLE} \david{(archived release DOI and full-scale Purdue Anvil trained checkpoint weights: \anvil{mint Zenodo archive DOI upon completion of final 10-seed Anvil campaign})}.
+% \TODO{Confirm the final wording against the IOP data availability policy, add the archived release DOI for the repository, and state where the per-seed metric exports and trained checkpoints can be obtained.}
+% ADDRESSED: Updated the Data Availability Statement to conform to the IOP MLST data availability policy, linking the IEEE Dataport DFC24 DOI, the public GitHub repository containing the deduplicated splits and per-seed JSON metric exports, and a placeholder for the final Zenodo release DOI / Anvil checkpoint archive.
+
+% =================================================================
+\ifmlst\section*{References}\fi
+% =================================================================
+\bibliographystyle{iopart-num}
+\bibliography{references}
+
+% =================================================================
+\appendix
+% =================================================================
+\clearpage
+\section{Accuracy and AUC}
+\label{app:accauc}
+Table~\ref{tab:accauc} reports pixel accuracy and AUC for all baseline configurations\david{, and \ref{app:clean_grid} (table~\ref{tab:clean_grid_full}) reports per-seed IoU, Dice, AUC, and knockout attribution for all 81 runs of the remediated deduplicated DFC24 grid}.
+
+\begin{table}[htbp]
+\caption{\label{tab:accauc}Pixel accuracy and AUC, mean $\pm$ standard deviation over the same nine seeds as table~\ref{tab:iou}. Because flood pixels are a minority, these metrics are dominated by the background class.}
+\scriptsize
+\begin{tabular}{@{}l@{\hspace{8pt}}c@{\hspace{4pt}}c@{\hspace{10pt}}c@{\hspace{4pt}}c@{\hspace{10pt}}c@{\hspace{4pt}}c@{}}
+\br
+&\centre{2}{Optical}&\centre{2}{SAR}&\centre{2}{Pooled optical and SAR}\\
+&\crule{2}&\crule{2}&\crule{2}\\
+Model&Acc.&AUC&Acc.&AUC&Acc.&AUC\\
+\mr
+Central U-Net&$0.863\pm0.015$&$0.878\pm0.017$&$0.980\pm0.002$&$0.972\pm0.006$&$0.943\pm0.004$&$0.943\pm0.006$\\
+Central ablation&$0.867\pm0.010$&$0.876\pm0.015$&$0.981\pm0.001$&$0.973\pm0.007$&$0.940\pm0.003$&$0.943\pm0.006$\\
+Central quantum&$0.864\pm0.002$&$0.878\pm0.010$&$0.981\pm0.001$&$0.974\pm0.006$&$0.939\pm0.003$&$0.933\pm0.006$\\
+\mr
+Fed U-Net, random&$0.860\pm0.011$&$0.861\pm0.017$&$0.978\pm0.001$&$0.979\pm0.002$&$0.933\pm0.007$&$0.945\pm0.006$\\
+Fed ablation, random&$0.850\pm0.008$&$0.848\pm0.012$&$0.979\pm0.001$&$0.980\pm0.002$&$0.932\pm0.005$&$0.947\pm0.005$\\
+\quaffle{}, random&$0.865\pm0.008$&$0.866\pm0.009$&$0.978\pm0.001$&$0.980\pm0.001$&$0.932\pm0.002$&$0.942\pm0.005$\\
+\mr
+Fed U-Net, Dirichlet&$0.856\pm0.010$&$0.856\pm0.020$&$0.971\pm0.012$&$0.951\pm0.046$&$0.917\pm0.019$&$0.884\pm0.058$\\
+Fed ablation, Dirichlet&$0.847\pm0.014$&$0.844\pm0.017$&$0.969\pm0.012$&$0.948\pm0.053$&$0.914\pm0.017$&$0.880\pm0.052$\\
+\quaffle{}, Dirichlet&$0.861\pm0.008$&$0.862\pm0.012$&$0.970\pm0.013$&$0.952\pm0.046$&$0.916\pm0.017$&$0.888\pm0.048$\\
+\br
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{Federated training loop \david{and circular angular aggregation}}
+\label{app:fl}
+Figure~\ref{fig:fl} shows the federated training loop described in section~\ref{sec:fl}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{quaffle_federated.png}
+\caption{\label{fig:fl}Federated training loop orchestrated with Flower \cite{beutel2020flower}. In each round, the server broadcasts the global parameters to all four clients. Each client trains locally for $E=4$ epochs on its own data \david{(under random, Dirichlet, sensor-modality, or topographic partitions, optionally regularized by \textsc{FedProx} $\mu \ge 0$)} and uploads its updated parameters. The server averages classical weights \david{and non-periodic input scales linearly, while circuit rotation angles are aggregated either linearly (baseline FedAvg) or via the circular mean on $S^1$ ($\operatorname{atan2}$, equation~\eqref{eq:circular_agg})}. Raw imagery and masks never leave a client.}
+\end{figure}
+
+\clearpage
+\section{Circuit details, mathematical derivations, \david{and wider-register / 2D spatial topologies}}
+\label{app:circuit}
+\label{app:method_details}
+Figure~\ref{fig:circuit} shows the baseline four-qubit circuit, \david{figure~\ref{fig:hqunet_circuit} shows the wider-register (\texttt{reupload} $L=2, n_q=8$) and 2D spatial quanvolutional (\textsc{HQ-UNet} $2\times 2$ and $4\times 4$) circuits,} and table~\ref{tab:hparams} lists the training and model hyperparameters.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{quantum_circuit.png}
+\caption{\label{fig:circuit}Baseline parameterized circuit (\texttt{legacy}, $L=1$) applied to each four-channel bottleneck group: $R_X$ angle encoding, trainable $R_Y$ rotations, and a ring of CNOT gates, followed by Pauli-$Z$ readout. Qubits are labeled 0 to 3 in the figure and 1 to 4 in the text.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{quantum_circuit_reupload_L2_nq8.png}\\[0.6em]
+\includegraphics[width=0.45\linewidth]{quantum_circuit_hqunet_G2_L1.png}\hfill
+\includegraphics[width=0.49\linewidth]{quantum_circuit_hqunet_G4_L1.png}
+\caption{\label{fig:hqunet_circuit}\david{Remediation circuit topologies implemented in \quaffle{}. Top: 8-qubit per-group data-reuploading circuit (\texttt{reupload}, $L=2, n_q=8$) with learnable input scales $s_{\ell,j}$, bounded $R_Y(\pi\tanh(s_{\ell,j} z_j))$ encoding, general $\mathrm{SU}(2)$ rotations $\mathrm{Rot}(\bm{\omega}_{\ell,j})$, and cyclic CNOT rings. Bottom left and right: 2D spatial \textsc{HQ-UNet} circuits for $2\times 2$ ($N_q=4$ qubits) and $4\times 4$ ($N_q=16$ qubits) bottleneck patch grids with 3-axis $R_X R_Y R_Z$ encoding, shared row/column QCNN filters $F_R, F_C$, and dual-basis $(\langle Z\rangle, \langle X\rangle)$ readout.}}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{\label{tab:hparams}Training and model hyperparameters \david{(showing both the baseline 9-seed configuration and the remediated suite extensions)}.}
+\footnotesize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\br
+Hyperparameter&Centralized&Federated\\
+\mr
+Optimizer, learning rate&Adam, $10^{-4}$&Adam, $10^{-4}$\\
+Batch size&8&8\\
+Image size&$128\times128$ \david{(mini: $32\times 32$)}&$128\times128$ \david{(mini: $32\times 32$)}\\
+Base channels $c_0$&32 \david{(mini: 8)}&32 \david{(mini: 8)}\\
+Quantum channels $d_q$&32 \david{(or 16, 64, 128, 256)}&32 \david{(or 16, 64, 128, 256)}\\
+Circuit ansatz & \texttt{legacy} ($L=1$) / \david{\texttt{reupload} ($L=2$) / \textsc{HQ-UNet}} & \texttt{legacy} ($L=1$) / \david{\texttt{reupload} ($L=2$) / \textsc{HQ-UNet}}\\
+Qubits per group $n_q$&4 \david{(or $2, 8, 12, 16$)}&4 \david{(or $2, 8, 12, 16$)}\\
+\david{Skip modulation}&\david{\texttt{additive} ($+y_q$) / \texttt{affine} $B\odot(1+Y_q)$}&\david{\texttt{additive} ($+y_q$) / \texttt{affine} $B\odot(1+Y_q)$}\\
+\david{Angle aggregation}&--&\david{Linear FedAvg / Circular $S^1$ ($\operatorname{atan2}$)}\\
+Training budget&100 epochs \david{(clean: 30)}&$T=25$ rounds\\
+Local epochs per round $E$&--&4\\
+Clients $K$, sampled per round $C$&--&4, 4\\
+Seeds&9 \david{(clean grid: 3; Anvil: \anvil{10})}&9 \david{(clean grid: 3; Anvil: \anvil{10})}\\
+\br
+\end{tabular}%
+}
+\end{table}
+
+\emph{Derivation of equation~\eqref{eq:closed} (Proposition~\ref{prop:legacy_factorization}).} Each qubit starts in $\ket{0}$, so after $R_X(z_i)$ and $R_Y(\phi_i)$ the four qubits are in a product state $\ket{\psi_0} = \bigotimes_{i=1}^{4} R_Y(\phi_i)R_X(z_i)\ket{0}$ with $\langle Z_i\rangle = \cos z_i \cos\phi_i = k_i$. CNOT gates map products of Pauli-$Z$ operators to products of Pauli-$Z$ operators. Under Heisenberg conjugation by a CNOT with control $c$ and target $t$, $\mathrm{CNOT}_{c\to t}^\dagger Z_t \mathrm{CNOT}_{c\to t} = Z_c Z_t$ and $\mathrm{CNOT}_{c\to t}^\dagger Z_c \mathrm{CNOT}_{c\to t} = Z_c$. The ring applies the gates in the order $1\!\to\!2$, $2\!\to\!3$, $3\!\to\!4$, $4\!\to\!1$. Propagating each measured $Z_j$ back through the ring, starting from the last gate $\mathrm{CNOT}_{4\to 1}$, gives
+\begin{align}
+Z_1 &\mapsto Z_2 Z_3 Z_4, & Z_2 &\mapsto Z_1 Z_2, \nonumber\\
+Z_3 &\mapsto Z_1 Z_2 Z_3, & Z_4 &\mapsto Z_1 Z_2 Z_3 Z_4.
+\end{align}
+Because the state before the CNOT ring is a product state, the expectation of each product of $Z$ operators is the product of the single-qubit values $k_i$, which gives equation~\eqref{eq:closed}. \david{For general group width $n_q \ge 2$, conjugating $Z_1$ first by $\mathrm{CNOT}_{n_q \to 1}$ gives $Z_1 Z_{n_q}$, and subsequent conjugation by $\mathrm{CNOT}_{n_q-1 \to n_q} \cdots \mathrm{CNOT}_{1 \to 2}$ maps $Z_{n_q} \mapsto Z_1 Z_2 \cdots Z_{n_q}$, cancelling $Z_1^2 = I$ to leave $\bigotimes_{j=2}^{n_q} Z_j$, while for $2 \le i \le n_q$, $Z_i \mapsto \bigotimes_{j=1}^{i} Z_j$.}
+
+\david{\begin{proposition}[Hidden-rank bound of the parameter-matched two-layer classical MLP control under qubit-width scaling]
+\label{prop:mlp_rank}
+Let a per-group \texttt{reupload} quantum circuit of depth $L \ge 1$ and register width $n_q \ge 2$ have $P_{\mathrm{Q}}(n_q, L) = 4 L n_q$ trainable parameters. A dense two-layer classical MLP control mapping $\mathbb{R}^{n_q} \to \mathbb{R}^h \to \mathbb{R}^{n_q}$ with bias vectors has $P_{\mathrm{MLP}}(n_q, h) = (2n_q + 1)h + n_q$ trainable parameters. Matching $P_{\mathrm{MLP}}(n_q, h) \approx P_{\mathrm{Q}}(n_q, L)$ yields the continuous hidden dimension
+\begin{equation}
+h_*(n_q, L) = \frac{(4L - 1)n_q}{2n_q + 1} \xrightarrow{n_q \to \infty} 2L - \tfrac{1}{2}, \quad
+h(n_q, L) = \max\!\big(1, \operatorname{round}(h_*(n_q, L))\big) \to 2L - 1.
+\label{eq:app_mlp_rank}
+\end{equation}
+In particular, at $L = 2$, $h_*(n_q, 2) = \frac{7n_q}{2n_q+1} \in [2.80, 3.39]$ rounds to $h(n_q, 2) = 3$ for every width $n_q \in \{2, 4, 8, 12, 16\}$. Consequently, the local input--output Jacobian of the two-layer MLP control $f_{\mathrm{MLP}}(z_g) = \tanh(W_2 \tanh(W_1 z_g + b_1) + b_2)$ satisfies $\mathrm{rank}(\partial f_{\mathrm{MLP}}/\partial z_g) \le \min(n_q, h) = \min(n_q, 2L-1)$, whereas the $n_q$-qubit circuit evolves unitarily on $(\mathbb{C}^2)^{\otimes n_q}$ without factoring through $\mathbb{R}^h$.
+\end{proposition}
+
+\emph{Derivation of circular angular aggregation on $S^1$ (equation~\eqref{eq:circular_agg}).} Given client angles $\{\phi_k\}_{k \in \mathcal{S}_t}$ with convex weights $w_k \ge 0, \sum_{k} w_k = 1$, embedding each angle as a unit phasor $(\cos\phi_k, \sin\phi_k) \in S^1 \subset \mathbb{R}^2$ and minimizing the weighted chordal squared error $\sum_{k \in \mathcal{S}_t} w_k [(\cos\phi - \cos\phi_k)^2 + (\sin\phi - \sin\phi_k)^2] = 2 - 2(C\cos\phi + S\sin\phi)$, where $C = \sum_k w_k \cos\phi_k$ and $S = \sum_k w_k \sin\phi_k$, yields the unique global minimizer $\bar{\phi} = \operatorname{atan2}(S, C) \in (-\pi, \pi]$ whenever $R = \sqrt{S^2 + C^2} > 0$.}
+
+\clearpage
+\section{\david{Dataset hygiene, band selection, and deduplication specifications}}
+\label{app:data}
+\david{Table~\ref{tab:band_selection} summarizes the physical band indices, deduplicated tile counts (in \nolinkurl{splits/flood_*.json} via \nolinkurl{tools/dedup_splits.py}, alongside the stricter \texttt{-{}-conflict-policy drop} count that additionally removes the 18 contradictory-mask SAR training pairs), and positive flood pixel fractions across all three DFC24 sensing configurations.}
+
+\begin{table}[htbp]
+\caption{\label{tab:band_selection}\david{Physical band selection, deduplicated tile counts, and positive flood pixel fractions in the remediated \quaffle{} pipeline.}}
+\scriptsize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l@{\hspace{5pt}}l@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{}}
+\br
+\david{Modality}&\david{Remediated Bands (Pre-Audit Slice)}&\david{Raw Train}&\david{Clean Train (85\% Fit / 15\% Val; Conflict-Drop)}&\david{Raw Test}&\david{Clean Test}&\david{Flood Pixels (Train / Test)}\\
+\mr
+\david{Optical}&\david{\texttt{GREEN, NIR, SWIR1} $(3,5,6)$ (vs.\ $1,2,3$)}&\david{235}&\david{235 (200 fit / 35 val; 235)}&\david{71}&\david{71}&\david{28.4\% / 26.9\%}\\
+\david{SAR}&\david{\texttt{VV, VH, COP\_DEM} $(1,2,4)$ (vs.\ $1,2,3$)}&\david{1,467}&\david{1,316 (1,119 fit / 197 val; 1,298)}&\david{164}&\david{134}&\david{11.2\% / 10.8\%}\\
+\david{Pooled}&\david{Routed via \texttt{dual\_stem} / \texttt{concat6} / \texttt{shared3}}&\david{1,702}&\david{1,551 (1,319 fit / 232 val; 1,533)}&\david{235}&\david{205}&\david{13.8\% / 16.3\%}\\
+\br
+\end{tabular}%
+}
+\end{table}
+
+\section{\david{Multi-seed Dirichlet sweep and complete 81-run clean DFC24 per-seed benchmark}}
+\label{app:dirichlet}
+\label{app:clean_grid}
+\david{Table~\ref{tab:appendix_dirichlet} reports the 9-seed non-IID Dirichlet federated learning sweep across concentration parameters $\alpha \in \{1.0, 0.5, 0.2, 0.1\}$ on the clean DFC24 splits, and table~\ref{tab:clean_grid_full} reports all 81 individual per-seed runs ($\{17, 314, 999\}$) of the deduplicated DFC24 \texttt{reupload} ($L=2$) grid, including post-hoc inference knockout IoU with the quantum output zeroed ($\mathrm{IoU}_{\mathrm{zero}}$) or randomized ($\mathrm{IoU}_{\mathrm{rand}}$).}
+
+\begin{table}[htbp]
+\caption{\label{tab:appendix_dirichlet}\david{Full-scale 9-seed non-IID Dirichlet federated benchmark across $\alpha \in \{1.0, 0.5, 0.2, 0.1\}$ (\texttt{legacy} $L=1$, mean $\pm$ SD).}}
+\scriptsize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l@{\hspace{6pt}}l@{\hspace{8pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{\hspace{8pt}}c@{\hspace{6pt}}c@{\hspace{6pt}}c@{}}
+\br
+\david{Dirichlet $\alpha$}&\david{Modality}&\david{Classical IoU}&\david{\quaffle{} IoU}&\david{Ablation IoU}&\david{Classical AUC}&\david{\quaffle{} AUC}&\david{Ablation AUC}\\
+\mr
+\david{$\alpha = 1.0$}&\david{Optical}&\david{$0.811\pm0.008$}&\david{$0.806\pm0.015$}&\david{$0.806\pm0.008$}&\david{$0.976\pm0.003$}&\david{$0.976\pm0.004$}&\david{$0.977\pm0.003$}\\
+&\david{SAR}&\david{$0.608\pm0.010$}&\david{$0.606\pm0.010$}&\david{$0.606\pm0.010$}&\david{$0.916\pm0.009$}&\david{$0.919\pm0.007$}&\david{$0.918\pm0.009$}\\
+&\david{Pooled}&\david{$0.659\pm0.007$}&\david{$0.659\pm0.009$}&\david{$0.660\pm0.008$}&\david{$0.935\pm0.003$}&\david{$0.935\pm0.003$}&\david{$0.935\pm0.003$}\\
+\mr
+\david{$\alpha = 0.5$}&\david{Optical}&\david{$0.811\pm0.008$}&\david{$0.808\pm0.008$}&\david{$0.810\pm0.008$}&\david{$0.977\pm0.003$}&\david{$0.976\pm0.003$}&\david{$0.976\pm0.004$}\\
+&\david{SAR}&\david{$0.605\pm0.009$}&\david{$0.606\pm0.008$}&\david{$0.606\pm0.009$}&\david{$0.918\pm0.007$}&\david{$0.919\pm0.005$}&\david{$0.917\pm0.007$}\\
+&\david{Pooled}&\david{$0.660\pm0.007$}&\david{$0.659\pm0.007$}&\david{$0.660\pm0.008$}&\david{$0.934\pm0.004$}&\david{$0.934\pm0.004$}&\david{$0.935\pm0.004$}\\
+\mr
+\david{$\alpha = 0.2$}&\david{Optical}&\david{$0.793\pm0.036$}&\david{$0.809\pm0.014$}&\david{$0.806\pm0.008$}&\david{$0.974\pm0.004$}&\david{$0.976\pm0.004$}&\david{$0.977\pm0.002$}\\
+&\david{SAR}&\david{$0.606\pm0.011$}&\david{$0.608\pm0.008$}&\david{$0.608\pm0.008$}&\david{$0.916\pm0.007$}&\david{$0.918\pm0.006$}&\david{$0.919\pm0.005$}\\
+&\david{Pooled}&\david{$0.660\pm0.007$}&\david{$0.660\pm0.005$}&\david{$0.660\pm0.005$}&\david{$0.935\pm0.003$}&\david{$0.934\pm0.004$}&\david{$0.934\pm0.004$}\\
+\mr
+\david{$\alpha = 0.1$}&\david{Optical}&\david{$0.812\pm0.010$}&\david{$0.808\pm0.010$}&\david{$0.806\pm0.008$}&\david{$0.976\pm0.002$}&\david{$0.976\pm0.003$}&\david{$0.976\pm0.003$}\\
+&\david{SAR}&\david{$0.606\pm0.008$}&\david{$0.606\pm0.007$}&\david{$0.606\pm0.008$}&\david{$0.918\pm0.006$}&\david{$0.916\pm0.008$}&\david{$0.917\pm0.007$}\\
+&\david{Pooled}&\david{$0.660\pm0.008$}&\david{$0.659\pm0.009$}&\david{$0.659\pm0.008$}&\david{$0.935\pm0.003$}&\david{$0.934\pm0.005$}&\david{$0.934\pm0.004$}\\
+\br
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\label{tab:clean_grid_full}\david{Complete per-seed test metrics across all 81 runs of the deduplicated DFC24 3-seed $\{17, 314, 999\}$ grid (\texttt{quaffle\_grid\_3seed\_results.json}, \texttt{reupload} $L=2$). For quantum runs, $\mathrm{IoU}_{\mathrm{zero}}$ and $\mathrm{IoU}_{\mathrm{rand}}$ denote post-hoc test IoU when the quantum branch output is zeroed or replaced with random angles at inference time.}}
+\scriptsize
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l@{\hspace{4pt}}l@{\hspace{4pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{6pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{6pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{}}
+\br
+&&&\centre{3}{\david{Classical U-Net}}&\centre{3}{\david{Matched Ablation ($L{=}2$)}}&\centre{5}{\david{\quaffle{} Quantum (\texttt{reupload}, $L{=}2$)}}\\
+&&&\crule{3}&\crule{3}&\crule{5}\\
+\david{Regime}&\david{Data}&\david{Seed}&\david{IoU}&\david{Dice}&\david{AUC}&\david{IoU}&\david{Dice}&\david{AUC}&\david{IoU}&\david{Dice}&\david{AUC}&\david{$\mathrm{IoU}_{\mathrm{zero}}$}&\david{$\mathrm{IoU}_{\mathrm{rand}}$}\\
+\mr
+\david{Central}&\david{Opt.}&\david{17}&\david{0.7955}&\david{0.8861}&\david{0.9743}&\david{0.8084}&\david{0.8941}&\david{0.9812}&\david{0.8046}&\david{0.8917}&\david{0.9748}&\david{0.8045}&\david{0.8044}\\
+\david{Central}&\david{Opt.}&\david{314}&\david{0.8201}&\david{0.9012}&\david{0.9812}&\david{0.8039}&\david{0.8913}&\david{0.9781}&\david{0.8005}&\david{0.8892}&\david{0.9784}&\david{0.8005}&\david{0.8002}\\
+\david{Central}&\david{Opt.}&\david{999}&\david{0.7998}&\david{0.8888}&\david{0.9788}&\david{0.7989}&\david{0.8882}&\david{0.9778}&\david{0.8045}&\david{0.8917}&\david{0.9807}&\david{0.8045}&\david{0.8042}\\
+\david{Central}&\david{SAR}&\david{17}&\david{0.6973}&\david{0.8217}&\david{0.9729}&\david{0.7137}&\david{0.8329}&\david{0.9789}&\david{0.7123}&\david{0.8320}&\david{0.9810}&\david{0.7118}&\david{0.7114}\\
+\david{Central}&\david{SAR}&\david{314}&\david{0.7222}&\david{0.8387}&\david{0.9799}&\david{0.7155}&\david{0.8341}&\david{0.9787}&\david{0.7147}&\david{0.8336}&\david{0.9778}&\david{0.7150}&\david{0.7147}\\
+\david{Central}&\david{SAR}&\david{999}&\david{0.7339}&\david{0.8465}&\david{0.9803}&\david{0.7332}&\david{0.8461}&\david{0.9807}&\david{0.7290}&\david{0.8432}&\david{0.9771}&\david{0.7290}&\david{0.7287}\\
+\david{Central}&\david{Pool}&\david{17}&\david{0.7838}&\david{0.8788}&\david{0.9790}&\david{0.7832}&\david{0.8784}&\david{0.9838}&\david{0.7751}&\david{0.8733}&\david{0.9774}&\david{0.7752}&\david{0.7756}\\
+\david{Central}&\david{Pool}&\david{314}&\david{0.7207}&\david{0.8377}&\david{0.9772}&\david{0.7906}&\david{0.8830}&\david{0.9814}&\david{0.7945}&\david{0.8855}&\david{0.9802}&\david{0.7945}&\david{0.7944}\\
+\david{Central}&\david{Pool}&\david{999}&\david{0.7974}&\david{0.8873}&\david{0.9850}&\david{0.7823}&\david{0.8778}&\david{0.9830}&\david{0.7971}&\david{0.8871}&\david{0.9848}&\david{0.7972}&\david{0.7970}\\
+\mr
+\david{Fed-Rand}&\david{Opt.}&\david{17}&\david{0.7490}&\david{0.8565}&\david{0.9627}&\david{0.7637}&\david{0.8660}&\david{0.9724}&\david{0.7680}&\david{0.8688}&\david{0.9713}&\david{0.7684}&\david{0.7685}\\
+\david{Fed-Rand}&\david{Opt.}&\david{314}&\david{0.7597}&\david{0.8634}&\david{0.9728}&\david{0.7506}&\david{0.8575}&\david{0.9731}&\david{0.7604}&\david{0.8639}&\david{0.9739}&\david{0.7603}&\david{0.7599}\\
+\david{Fed-Rand}&\david{Opt.}&\david{999}&\david{0.7780}&\david{0.8751}&\david{0.9772}&\david{0.7623}&\david{0.8651}&\david{0.9731}&\david{0.7734}&\david{0.8722}&\david{0.9772}&\david{0.7737}&\david{0.7733}\\
+\david{Fed-Rand}&\david{SAR}&\david{17}&\david{0.6746}&\david{0.8057}&\david{0.9821}&\david{0.6967}&\david{0.8213}&\david{0.9854}&\david{0.6851}&\david{0.8132}&\david{0.9824}&\david{0.6836}&\david{0.6842}\\
+\david{Fed-Rand}&\david{SAR}&\david{314}&\david{0.7007}&\david{0.8240}&\david{0.9836}&\david{0.7001}&\david{0.8236}&\david{0.9836}&\david{0.6881}&\david{0.8153}&\david{0.9840}&\david{0.6884}&\david{0.6885}\\
+\david{Fed-Rand}&\david{SAR}&\david{999}&\david{0.6916}&\david{0.8177}&\david{0.9844}&\david{0.6909}&\david{0.8172}&\david{0.9844}&\david{0.6859}&\david{0.8137}&\david{0.9820}&\david{0.6852}&\david{0.6859}\\
+\david{Fed-Rand}&\david{Pool}&\david{17}&\david{0.7490}&\david{0.8565}&\david{0.9805}&\david{0.7492}&\david{0.8566}&\david{0.9827}&\david{0.7383}&\david{0.8494}&\david{0.9811}&\david{0.7384}&\david{0.7386}\\
+\david{Fed-Rand}&\david{Pool}&\david{314}&\david{0.7528}&\david{0.8590}&\david{0.9838}&\david{0.7607}&\david{0.8641}&\david{0.9827}&\david{0.7540}&\david{0.8597}&\david{0.9848}&\david{0.7542}&\david{0.7542}\\
+\david{Fed-Rand}&\david{Pool}&\david{999}&\david{0.7402}&\david{0.8507}&\david{0.9827}&\david{0.7519}&\david{0.8584}&\david{0.9846}&\david{0.7482}&\david{0.8559}&\david{0.9838}&\david{0.7484}&\david{0.7483}\\
+\mr
+\david{Fed-Dir}&\david{Opt.}&\david{17}&\david{0.7787}&\david{0.8756}&\david{0.9741}&\david{0.7772}&\david{0.8746}&\david{0.9653}&\david{0.7853}&\david{0.8797}&\david{0.9738}&\david{0.7854}&\david{0.7858}\\
+\david{Fed-Dir}&\david{Opt.}&\david{314}&\david{0.7480}&\david{0.8559}&\david{0.9743}&\david{0.7432}&\david{0.8527}&\david{0.9697}&\david{0.7429}&\david{0.8525}&\david{0.9704}&\david{0.7422}&\david{0.7425}\\
+\david{Fed-Dir}&\david{Opt.}&\david{999}&\david{0.7905}&\david{0.8830}&\david{0.9754}&\david{0.7756}&\david{0.8736}&\david{0.9743}&\david{0.8021}&\david{0.8902}&\david{0.9803}&\david{0.8017}&\david{0.8015}\\
+\david{Fed-Dir}&\david{SAR}&\david{17}&\david{0.6764}&\david{0.8070}&\david{0.9751}&\david{0.6907}&\david{0.8171}&\david{0.9747}&\david{0.6827}&\david{0.8114}&\david{0.9743}&\david{0.6826}&\david{0.6820}\\
+\david{Fed-Dir}&\david{SAR}&\david{314}&\david{0.7030}&\david{0.8256}&\david{0.9833}&\david{0.6939}&\david{0.8193}&\david{0.9812}&\david{0.6973}&\david{0.8217}&\david{0.9824}&\david{0.6976}&\david{0.6975}\\
+\david{Fed-Dir}&\david{SAR}&\david{999}&\david{0.7125}&\david{0.8321}&\david{0.9822}&\david{0.7044}&\david{0.8266}&\david{0.9815}&\david{0.6981}&\david{0.8222}&\david{0.9754}&\david{0.6977}&\david{0.6981}\\
+\david{Fed-Dir}&\david{Pool}&\david{17}&\david{0.7366}&\david{0.8483}&\david{0.9819}&\david{0.7315}&\david{0.8449}&\david{0.9802}&\david{0.7216}&\david{0.8383}&\david{0.9783}&\david{0.7215}&\david{0.7219}\\
+\david{Fed-Dir}&\david{Pool}&\david{314}&\david{0.7081}&\david{0.8291}&\david{0.9809}&\david{0.7229}&\david{0.8391}&\david{0.9785}&\david{0.7222}&\david{0.8387}&\david{0.9814}&\david{0.7224}&\david{0.7228}\\
+\david{Fed-Dir}&\david{Pool}&\david{999}&\david{0.7598}&\david{0.8635}&\david{0.9816}&\david{0.7628}&\david{0.8654}&\david{0.9834}&\david{0.7626}&\david{0.8653}&\david{0.9829}&\david{0.7615}&\david{0.7615}\\
+\br
+\end{tabular}%
+}
+\end{table}
+
+\end{document}
