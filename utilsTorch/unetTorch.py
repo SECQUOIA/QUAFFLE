@@ -316,10 +316,78 @@ _ABLATION_MLP_MODE_ALIASES = {
     'rank-matched': 'full_rank',
 }
 QUANTUM_MODES = ('on', 'zero', 'random')
+DEFAULT_QUANTUM_DAMPING_RATES = (0.0, 0.001, 0.01, 0.05, 0.10)
+MAX_DEPOLARIZING_P = 0.75
 # Added to knockout_seed so the 'random' knockout never reuses the exact stream
 # that initialized the trained parameters (e.g. run seed == knockout seed).
 KNOCKOUT_SEED_OFFSET = 1_000_003
 QUANTUM_INIT_SEED_OFFSET = 500_009
+
+
+def analytical_depolarizing_counts(n_qubits=4):
+    """Return per-wire (s_j, b_j) counts for backward Pauli-Z propagation through
+    the n_qubits cyclic CNOT ring (0->1, ..., (n-1)->0) used in the legacy ansatz.
+
+    s_j is the number of qubits in the backward-propagated Pauli-Z support of
+    output wire j (each traversing two single-qubit rotations RX, RY), and b_j
+    is the number of CNOT gates in the ring intersected non-trivially by that
+    Pauli string. For n_qubits=4 this yields ((3, 4), (2, 2), (3, 3), (4, 4)).
+    """
+    nq = _validate_exact_int(n_qubits, "n_qubits")
+    if nq < 2:
+        raise ValueError(f"n_qubits must be >= 2 for CNOT-ring depolarizing counts, got {nq!r}")
+    ring = [(i, (i + 1) % nq) for i in range(nq)]
+    counts = []
+    for wire in range(nq):
+        support = {wire}
+        two_qubit_hits = 0
+        for control, target in reversed(ring):
+            if (control in support) or (target in support):
+                two_qubit_hits += 1
+            if target in support:
+                if control in support:
+                    support.remove(control)
+                else:
+                    support.add(control)
+        counts.append((len(support), two_qubit_hits))
+    return tuple(counts)
+
+
+def analytical_depolarizing_factors(p, n_qubits=4, q_layers=1, *, dtype=torch.float64, device=None):
+    """Exact per-wire Pauli-Z depolarizing attenuation vector eta_j(p)^L (#49).
+
+    Under PennyLane's single-qubit DepolarizingChannel(p) after every RX/RY
+    rotation (non-identity Pauli factor 1 - 4p/3) and two-qubit depolarizing
+    noise of strength p after every CNOT gate in the cyclic ring (non-identity
+    two-qubit Pauli factor 1 - 16p/15), the depth-1 legacy ansatz satisfies:
+        <Z_j>_noisy = eta_j(p) * <Z_j>_ideal,
+        eta_j(p) = (1 - 4p/3)^(2 * s_j) * (1 - 16p/15)^b_j.
+
+    For q_layers >= 2, returns the layer-wise power scaling eta_j(p)^q_layers
+    for effective damping comparisons (not an exact density-matrix simulation
+    of multi-layer non-Clifford re-uploading circuits). Valid for p in [0, 3/4].
+    """
+    if isinstance(p, bool):
+        raise ValueError(f"depolarizing probability p must be a real float in [0, 0.75], got {p!r}")
+    try:
+        p_val = float(p)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"depolarizing probability p must be a real float in [0, 0.75], got {p!r}") from exc
+    if not math.isfinite(p_val) or p_val < 0.0 or p_val > MAX_DEPOLARIZING_P:
+        raise ValueError(
+            f"depolarizing probability p={p!r} must be finite and in [0.0, {MAX_DEPOLARIZING_P}]"
+        )
+    nq = _validate_exact_int(n_qubits, "n_qubits")
+    layers = _validate_exact_int(q_layers, "q_layers")
+    if layers < 1:
+        raise ValueError(f"q_layers must be >= 1, got {layers!r}")
+    eta_1q = 0.0 if p_val == MAX_DEPOLARIZING_P else (1.0 - (4.0 / 3.0) * p_val)
+    eta_2q = 1.0 - (16.0 / 15.0) * p_val
+    factors = [
+        (((eta_1q ** (2 * s_j)) * (eta_2q ** b_j)) ** layers)
+        for s_j, b_j in analytical_depolarizing_counts(nq)
+    ]
+    return torch.tensor(factors, dtype=dtype, device=device)
 
 
 def _validate_exact_int(val, name):
@@ -987,6 +1055,8 @@ class QuantumBlock(nn.Module):
         self.n_qubits = norm_nq
         self.seed = seed
         self.quantum_mode = 'on'
+        self._damping_p = None
+        self._damping_factors = None
         self._random_params = None
         self._random_stacked = None
         self._random_hqunet_weights = None
@@ -1241,6 +1311,37 @@ class QuantumBlock(nn.Module):
             raise NotImplementedError("'random' knockout is implemented for the pennylane backend only")
         return self
 
+    def set_quantum_damping(self, p=None):
+        """Apply analytical depolarizing damping factors eta_j(p)^L to per-group readouts (#49).
+
+        Pass p=None to disable damping and restore ideal evaluation. Does not
+        modify trained parameters, state_dict, or RNG state. Exact for
+        q_ansatz='legacy' (L=1); serves as a layer-wise effective damping
+        comparison (eta_j(p)^L) for q_ansatz='reupload' (L >= 1).
+        """
+        if p is None:
+            self._damping_p = None
+            self._damping_factors = None
+            return self
+        if self.backend != 'pennylane':
+            raise NotImplementedError(
+                "Analytical depolarizing damping is implemented for the 'pennylane' backend only"
+            )
+        if self.q_ansatz == 'hqunet':
+            raise NotImplementedError(
+                "Analytical cyclic-ring depolarizing damping is not defined for q_ansatz='hqunet'"
+            )
+        if not self.q_entangle:
+            raise NotImplementedError(
+                "Analytical CNOT-ring depolarizing damping requires an entangling CNOT ring"
+            )
+        factors = analytical_depolarizing_factors(
+            p, n_qubits=self.n_qubits, q_layers=self.q_layers
+        )
+        self._damping_p = float(p)
+        self._damping_factors = factors
+        return self
+
     def _group_params(self, i, device):
         if self.quantum_mode == 'random':
             w, s = self._random_params[i]
@@ -1455,10 +1556,15 @@ class QuantumBlock(nn.Module):
 
     def _eval_4qubit_tokens(self, tokens):
         if self.q_backend == 'pennylane':
-            return self._eval_tokens_pennylane_flat(tokens)
-        if self.q_backend == 'torch':
-            return self._eval_tokens_torch(tokens)
-        return self._eval_tokens_pennylane_pergroup(tokens)
+            y = self._eval_tokens_pennylane_flat(tokens)
+        elif self.q_backend == 'torch':
+            y = self._eval_tokens_torch(tokens)
+        else:
+            y = self._eval_tokens_pennylane_pergroup(tokens)
+        if self._damping_factors is not None and self.num_groups > 0:
+            scale = self._damping_factors.to(device=y.device, dtype=y.dtype).repeat(self.num_groups)
+            y = y * scale.unsqueeze(0)
+        return y
 
     def _forward_spatial_4qubit(self, x):
         """Apply `q_spatial_mode` ('global', 'pixel', 'patch2x2', 'patch4x4', 'se_gate')
@@ -2592,6 +2698,19 @@ class QVUNet(nn.Module):
                 blocks.append(m)
         for k, m in enumerate(blocks):
             m.set_quantum_mode(mode, knockout_seed=knockout_seed + k)
+        return self
+
+    def set_quantum_damping(self, p=None):
+        """Apply analytical depolarizing damping p in [0, 0.75] (or None to disable)
+        to every quantum bottleneck block (#49)."""
+        blocks = []
+        for m in (self.vertex.qresblock1.quantum_block, self.vertex.qresblock2.quantum_block):
+            if hasattr(m, 'set_quantum_damping') and not any(m is b for b in blocks):
+                blocks.append(m)
+        if not blocks:
+            raise NotImplementedError("This model has no QuantumBlock supporting analytical damping")
+        for m in blocks:
+            m.set_quantum_damping(p)
         return self
     
     def forward(self, x, time=None, params=None):

@@ -398,6 +398,12 @@ def main():
             print("Quantum knockout evaluation on the test set...")
             knockout = tc.knockout_eval(model, test_loader, device, evaluate_model,
                                        knockout_seed=config['seed'])
+
+        damping = None
+        if config.get('quantum_damping_eval'):
+            print("Quantum analytical depolarizing damping evaluation on the test set...")
+            damping = tc.damping_eval(model, test_loader, device, evaluate_model,
+                                      rates=config.get('quantum_damping_rates'))
         
         # Save test samples
         if config['save_samples']:
@@ -470,6 +476,8 @@ def main():
                 f.write(f"  Dice: {test_result['dice']:.4f}\n\n")
             if config.get('quantum_knockout_eval'):
                 f.write(tc.format_knockout(knockout))
+            if config.get('quantum_damping_eval'):
+                f.write(tc.format_damping_eval(damping))
             
             f.write("Saved Samples:\n")
             f.write(f"  Final training samples: {config['num_train_samples']}\n")
@@ -499,6 +507,7 @@ def main():
         best_epoch=getattr(model, '_best_step', None),
         best_step=getattr(model, '_best_step', None),
         knockout=knockout if config.get('quantum_knockout_eval') else None,
+        damping_eval=damping if config.get('quantum_damping_eval') else None,
         provenance=provenance, q_simulator=q_simulator,
         extra={
             'resumed_from_epoch': getattr(model, '_resumed_from_step', 0),

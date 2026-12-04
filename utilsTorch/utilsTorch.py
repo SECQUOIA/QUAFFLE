@@ -212,6 +212,12 @@ class QVUNetSegmentation(torch.nn.Module):
         self._model.set_quantum_mode(mode, knockout_seed=knockout_seed)
         return self
 
+    def set_quantum_damping(self, p=None):
+        """Analytical depolarizing damping p in [0, 0.75] (or None to disable). See QuantumBlock."""
+        self._initialize_model()
+        self._model.set_quantum_damping(p)
+        return self
+
     def quantum_simulator_info(self):
         """How the bottleneck circuit is simulated (see QuantumBlock.simulator_info)."""
         return self.model.vertex.qresblock1.quantum_block.simulator_info()

@@ -368,6 +368,32 @@ The random parameters come from a local generator seeded with
 RNG are not modified. Switching back to `on` restores the exact original
 outputs. Call it after `model.eval()` and before evaluation.
 
+## Analytical depolarizing damping (`#49`)
+
+`analytical_depolarizing_factors(p, n_qubits=4, q_layers=1)` (`utilsTorch/unetTorch.py`)
+computes the closed-form per-wire Pauli-$Z$ attenuation vector
+$$\eta_j(p)^L = \left[\left(1 - \frac{4}{3}p\right)^{2 s_j}\left(1 - \frac{16}{15}p\right)^{b_j}\right]^L, \qquad p \in [0, 3/4],$$
+where $(s_j, b_j)$ are computed by exact backward Pauli-$Z$ propagation through the
+cyclic CNOT ring (`((3, 4), (2, 2), (3, 3), (4, 4))` at `n_qubits=4`).
+
+- For `q_ansatz='legacy'` ($L=1$), multiplying per-group readouts by $\eta_j(p)$ is
+  mathematically exact under single-qubit `DepolarizingChannel(p)` after each `RX`/`RY`
+  gate and two-qubit depolarizing noise of strength $p$ after each CNOT in the ring,
+  interpolating continuously between `knockout='on'` ($p=0, \eta_j=1$) and
+  `knockout='zero'` ($p=3/4, \eta_j=0$ for non-`se_gate` spatial modes).
+- For `q_ansatz='reupload'` ($L \ge 1$), $\eta_j(p)^L$ provides a fast, zero-retraining
+  layer-wise effective damping comparison (recorded with `exact_for_ansatz: false` in
+  `damping_eval`), not an exact density-matrix simulation.
+- `q_ansatz='hqunet'`, `backend='ptlayer'`, and unentangled (`no_entanglement`) blocks
+  do not use the cyclic CNOT-ring readout law and raise `NotImplementedError` on
+  `set_quantum_damping(p)` (or log `available: false` in `tc.damping_eval`).
+
+Pass `--quantum-damping-eval` (optionally with `--quantum-damping-rates ...`, default
+`0 0.001 0.01 0.05 0.1`) to `centralized_demoTorchQ.py`, `federated_demoTorchQ.py`, or
+`scripts/evaluate_checkpoint.py` to evaluate saved or trained checkpoints without
+modifying weights or `state_dict` keys and record `damping_eval` in `metrics.json` and
+`summary.txt`.
+
 ## Seeding
 
 `QuantumBlock` no longer calls `torch.manual_seed`. Previously it reseeded the

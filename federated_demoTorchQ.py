@@ -678,6 +678,7 @@ def main():
         # Initialize test_result to None in case test data doesn't exist
         test_result = None
         knockout = None
+        damping = None
         
         # Test and visualize with restored best global model
         if os.path.exists(test_images_dir):
@@ -710,6 +711,11 @@ def main():
                 print("Quantum knockout evaluation on the test set...")
                 knockout = tc.knockout_eval(final_model, test_loader, torch.device(device_str), evaluate_model,
                                            knockout_seed=config['seed'])
+
+            if config.get('quantum_damping_eval'):
+                print("Quantum analytical depolarizing damping evaluation on the test set...")
+                damping = tc.damping_eval(final_model, test_loader, torch.device(device_str), evaluate_model,
+                                          rates=config.get('quantum_damping_rates'))
 
             # Log test results to evaluation log file
             with open(strategy.eval_log_path, 'a') as f:
@@ -794,6 +800,8 @@ def main():
                     f.write(f"  Dice: {test_result['dice']:.4f}\n\n")
                 if config.get('quantum_knockout_eval'):
                     f.write(tc.format_knockout(knockout))
+                if config.get('quantum_damping_eval'):
+                    f.write(tc.format_damping_eval(damping))
                 
                 f.write("Training completed successfully with Flower federated framework.\n")
                 f.write("\n" + format_provenance(provenance))
@@ -812,6 +820,7 @@ def main():
         best_val_auc=strategy.best_performance,
         best_val_score=strategy.best_val_score, best_round=strategy.best_round,
         knockout=knockout if config.get('quantum_knockout_eval') else None,
+        damping_eval=damping if config.get('quantum_damping_eval') else None,
         provenance=provenance, q_simulator=q_simulator,
         extra={
             'resumed_from_round': strategy.resumed_from_round,
