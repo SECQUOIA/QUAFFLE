@@ -88,6 +88,10 @@ DEFAULT_Q_SIM_DEVICE = 'cpu'
 # record. The model always used the torch statevector simulator then.
 LEGACY_Q_BACKEND = 'torch'
 
+# Analytical depolarizing damping evaluation defaults (#49).
+DEFAULT_QUANTUM_DAMPING_RATES = (0.0, 0.001, 0.01, 0.05, 0.10)
+MAX_DEPOLARIZING_P = 0.75
+
 
 DATASET_FOLDER_NAMES = {
     'optical': 'flood_optical',
@@ -303,6 +307,14 @@ def add_common_args(parser, quantum=True, federated=False):
         parser.add_argument('--quantum-knockout-eval', action='store_true',
                             help="Also evaluate the test set with the quantum block in "
                                  "mode 'zero' and 'random' and write both to summary.txt")
+        parser.add_argument('--quantum-damping-eval', action='store_true',
+                            help="Evaluate the test set under exact analytical depolarizing "
+                                 "damping factors eta_j(p) across p in {0, 0.001, 0.01, 0.05, 0.10} "
+                                 "(or --quantum-damping-rates) and log damping_eval to summary.txt "
+                                 "and metrics.json (#49)")
+        parser.add_argument('--quantum-damping-rates', type=float, nargs='+', default=None,
+                            help="Override noise rates p in [0, 0.75] for --quantum-damping-eval "
+                                 "(default: 0 0.001 0.01 0.05 0.1; #49)")
         parser.add_argument('--q-backend', choices=list(Q_BACKEND_CHOICES),
                             default=DEFAULT_Q_BACKEND,
                             help="Quantum circuit simulator (default: pennylane, one broadcast "
@@ -486,6 +498,12 @@ def apply_common_args(config, args):
         config['ablation_mlp_hidden'] = effective_ablation_mlp_hidden(config)
     if hasattr(args, 'quantum_knockout_eval'):
         config['quantum_knockout_eval'] = bool(args.quantum_knockout_eval)
+    if hasattr(args, 'quantum_damping_eval'):
+        config['quantum_damping_eval'] = bool(args.quantum_damping_eval)
+    if getattr(args, 'quantum_damping_rates', None) is not None:
+        config['quantum_damping_rates'] = normalize_quantum_damping_rates(args.quantum_damping_rates)
+    elif config.get('quantum_damping_rates') is not None:
+        config['quantum_damping_rates'] = normalize_quantum_damping_rates(config['quantum_damping_rates'])
     if hasattr(args, 'q_backend'):
         config['q_backend'] = args.q_backend
         config['q_sim_device'] = getattr(args, 'q_sim_device', DEFAULT_Q_SIM_DEVICE)
@@ -1311,6 +1329,223 @@ def format_knockout(knock):
         for k, name in (('loss', 'Loss'), ('accuracy', 'Accuracy'), ('auc', 'AUC'),
                         ('iou', 'IoU'), ('dice', 'Dice')):
             lines.append(f"  {name}: {m[k]:.4f}\n")
+    return "".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Analytical depolarizing damping evaluation (#49)
+# ---------------------------------------------------------------------------
+
+def _format_damping_rate_key(p):
+    val = float(p)
+    if val == 0.0:
+        return '0'
+    return f"{val:.12g}"
+
+
+def normalize_quantum_damping_rates(rates=None):
+    """Validate and deduplicate depolarizing rates p in [0.0, 0.75]."""
+    if rates is None:
+        return list(DEFAULT_QUANTUM_DAMPING_RATES)
+    if isinstance(rates, (str, bytes)):
+        raise ValueError(f"quantum_damping_rates must be a sequence of floats, got {rates!r}")
+    out = []
+    seen_keys = set()
+    for raw in rates:
+        if isinstance(raw, bool):
+            raise ValueError(f"depolarizing probability p must be a real float in [0, 0.75], got {raw!r}")
+        try:
+            val = float(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"depolarizing probability p must be a real float in [0, 0.75], got {raw!r}") from exc
+        if not math.isfinite(val) or val < 0.0 or val > MAX_DEPOLARIZING_P:
+            raise ValueError(
+                f"depolarizing probability p={raw!r} must be finite and in [0.0, {MAX_DEPOLARIZING_P}]"
+            )
+        if val == 0.0:
+            val = 0.0
+        key = _format_damping_rate_key(val)
+        if key not in seen_keys:
+            seen_keys.add(key)
+            out.append(val)
+    if not out:
+        raise ValueError("quantum_damping_rates must contain at least one rate")
+    return out
+
+
+def _iter_damping_blocks(model):
+    """Return distinct QuantumBlock-like submodules exposing set_quantum_damping and q_ansatz."""
+    inner = getattr(model, '_model', None) or model
+    blocks = []
+    if hasattr(inner, 'modules'):
+        for m in inner.modules():
+            if hasattr(m, 'set_quantum_damping') and hasattr(m, 'q_ansatz'):
+                if not any(m is b for b in blocks):
+                    blocks.append(m)
+    elif hasattr(model, 'set_quantum_damping') and hasattr(model, 'q_ansatz'):
+        blocks.append(model)
+    return blocks
+
+
+def set_quantum_damping(model, p):
+    """Set analytical depolarizing damping probability p in [0, 0.75] (or None to disable).
+
+    Returns True when applied to a model/submodule with set_quantum_damping, or
+    False when the model has no damping hook (e.g., classical U-Net). Propagates
+    ValueError for invalid p and NotImplementedError for unsupported ansatzes
+    (such as hqunet or classical ablation blocks).
+    """
+    if p is not None:
+        p = normalize_quantum_damping_rates([p])[0]
+    for obj in (model, getattr(model, '_model', None)):
+        if obj is not None and hasattr(obj, 'set_quantum_damping'):
+            obj.set_quantum_damping(p)
+            return True
+    inner = getattr(model, '_model', None) or model
+    applied = False
+    if hasattr(inner, 'modules'):
+        for m in inner.modules():
+            if m is inner:
+                continue
+            if hasattr(m, 'set_quantum_damping'):
+                m.set_quantum_damping(p)
+                applied = True
+    return applied
+
+
+def damping_eval(model, loader, device, evaluate_fn, rates=None):
+    """Evaluate a trained quantum model under analytical depolarizing damping (#49).
+
+    Multiplies per-group Pauli-Z readouts by eta_j(p)^q_layers across `rates`
+    (default: (0.0, 0.001, 0.01, 0.05, 0.10)) without modifying trained weights,
+    then restores damping to None and quantum mode to 'on'.
+    """
+    norm_rates = normalize_quantum_damping_rates(rates)
+    blocks = _iter_damping_blocks(model)
+    q_ansatz = getattr(blocks[0], 'q_ansatz', None) if blocks else None
+    n_qubits = int(getattr(blocks[0], 'n_qubits', DEFAULT_N_QUBITS)) if blocks else None
+    q_layers = int(getattr(blocks[0], 'q_layers', 1)) if blocks else None
+
+    by_p = {}
+    factors_by_p = {}
+    try:
+        set_quantum_mode(model, 'on')
+        for p in norm_rates:
+            try:
+                applied = set_quantum_damping(model, p)
+            except NotImplementedError as exc:
+                reason = str(exc)
+                print(f"Quantum analytical damping eval: skipped ({reason})")
+                return {
+                    'available': False,
+                    'reason': reason,
+                    'rates': list(norm_rates),
+                    'ansatz': q_ansatz,
+                    'n_qubits': n_qubits,
+                    'q_layers': q_layers,
+                    'exact_for_ansatz': False,
+                    'factors': {},
+                    'by_p': {},
+                }
+            if not applied:
+                reason = "this model build has no analytical quantum damping hook"
+                print(f"Quantum analytical damping eval: {reason}, skipped")
+                return {
+                    'available': False,
+                    'reason': reason,
+                    'rates': list(norm_rates),
+                    'ansatz': q_ansatz,
+                    'n_qubits': n_qubits,
+                    'q_layers': q_layers,
+                    'exact_for_ansatz': False,
+                    'factors': {},
+                    'by_p': {},
+                }
+            key = _format_damping_rate_key(p)
+            if blocks and getattr(blocks[0], '_damping_factors', None) is not None:
+                factors_by_p[key] = [float(v) for v in blocks[0]._damping_factors.detach().cpu().tolist()]
+            metrics = evaluate_fn(model, loader, device)
+            by_p[key] = metrics
+            print(
+                f"Analytical damping p={key} test: IoU={metrics['iou']:.4f} "
+                f"Dice={metrics['dice']:.4f} AUC={metrics['auc']:.4f}"
+            )
+    finally:
+        try:
+            set_quantum_damping(model, None)
+        except NotImplementedError:
+            pass
+        set_quantum_mode(model, 'on')
+
+    exact_for_ansatz = bool(q_ansatz == 'legacy' and q_layers == 1)
+    return {
+        'available': True,
+        'rates': list(norm_rates),
+        'ansatz': q_ansatz,
+        'n_qubits': n_qubits,
+        'q_layers': q_layers,
+        'exact_for_ansatz': exact_for_ansatz,
+        'formula': 'eta_j(p) = ((1 - 4*p/3)^(2*s_j) * (1 - 16*p/15)^b_j)^q_layers',
+        'note': (
+            'Exact Pauli-Z depolarizing damping for legacy depth-1 CNOT-ring ansatz.'
+            if exact_for_ansatz
+            else 'Layer-wise effective damping comparison (eta_j(p)^q_layers), not exact density-matrix simulation.'
+        ),
+        'factors': factors_by_p,
+        'by_p': by_p,
+    }
+
+
+def clean_damping_eval(damping):
+    """JSON-safe projection of a damping_eval() result."""
+    if not damping:
+        return None
+    out = dict(damping)
+    by_p = out.get('by_p')
+    if isinstance(by_p, dict):
+        out['by_p'] = {str(k): _clean_metrics(v) for k, v in by_p.items()}
+    factors = out.get('factors')
+    if isinstance(factors, dict):
+        out['factors'] = {str(k): [float(x) for x in v] for k, v in factors.items()}
+    if 'rates' in out and out['rates'] is not None:
+        out['rates'] = [float(r) for r in out['rates']]
+    return out
+
+
+def format_damping_eval(damping):
+    """Format analytical depolarizing damping results for summary.txt.
+
+    Deliberately avoids 'Test Results:' so analyze_results.py never parses a
+    damping block as the run's headline test metrics.
+    """
+    if not damping:
+        return ""
+    if not damping.get('available', False):
+        reason = damping.get('reason', 'unavailable in this model build')
+        return f"Quantum Analytical Depolarizing Damping: unavailable ({reason})\n\n"
+    if damping.get('exact_for_ansatz'):
+        header = "Quantum Analytical Depolarizing Damping (exact, legacy L=1) test metrics:\n"
+    else:
+        ansatz = damping.get('ansatz', 'quantum')
+        layers = damping.get('q_layers', 1)
+        header = (
+            f"Quantum Analytical Depolarizing Damping "
+            f"(effective layer-wise eta^L, {ansatz} L={layers}) test metrics:\n"
+        )
+    lines = [header]
+    by_p = damping.get('by_p') or {}
+    factors = damping.get('factors') or {}
+    for p in damping.get('rates', []):
+        key = _format_damping_rate_key(p)
+        m = by_p.get(key)
+        if m is None:
+            continue
+        eta = factors.get(key)
+        eta_str = f" eta=({', '.join(f'{v:.3f}' for v in eta)})" if eta else ""
+        lines.append(
+            f"  p={key}{eta_str}: Loss={m['loss']:.4f} Accuracy={m['accuracy']:.4f} "
+            f"AUC={m['auc']:.4f} IoU={m['iou']:.4f} Dice={m['dice']:.4f}\n"
+        )
     return "".join(lines) + "\n"
 
 
@@ -3179,7 +3414,7 @@ def _clean_metrics(m):
 
 def write_metrics_json(output_dir, *, script, training, model_type, config, val_metrics,
                        test_metrics, history=None, total_params=None, best_val_auc=None,
-                       knockout=None, provenance=None, extra=None,
+                       knockout=None, damping_eval=None, provenance=None, extra=None,
                        q_simulator=None, best_val_metrics=None, final_val_metrics=None,
                        best_val_test_metrics=None, final_test_metrics=None,
                        best_val_score=None, best_epoch=None, best_step=None,
@@ -3281,6 +3516,7 @@ def write_metrics_json(output_dir, *, script, training, model_type, config, val_
         'final_test_metrics': _clean_metrics(eff_final_test),
         'best_val_auc': best_val_auc,
         'knockout': {k: _clean_metrics(v) for k, v in knockout.items()} if knockout else None,
+        'damping_eval': clean_damping_eval(damping_eval) if damping_eval else None,
         'history': [_clean_metrics(h) for h in (history or [])],
         'provenance': provenance,
         'written_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),

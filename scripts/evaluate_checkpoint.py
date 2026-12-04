@@ -24,9 +24,22 @@ def main(argv=None):
     parser.add_argument('--model-type', choices=['classical', 'ablation', 'quantum'])
     parser.add_argument('--device', choices=['cpu', 'cuda'], default='cpu')
     parser.add_argument('--batch-size', type=int, default=8)
+    parser.add_argument('--quantum-damping-eval', action='store_true',
+                        help='Also evaluate saved quantum checkpoints under analytical '
+                             'depolarizing damping factors eta_j(p) (#49)')
+    parser.add_argument('--quantum-damping-rates', type=float, nargs='+', default=None,
+                        help='Override noise rates p in [0, 0.75] for --quantum-damping-eval (#49)')
     args = parser.parse_args(argv)
     if args.batch_size < 1:
         parser.error('--batch-size must be positive')
+    damping_rates = None
+    if args.quantum_damping_rates is not None:
+        if not args.quantum_damping_eval:
+            parser.error('--quantum-damping-rates requires --quantum-damping-eval')
+        try:
+            damping_rates = tc.normalize_quantum_damping_rates(args.quantum_damping_rates)
+        except ValueError as exc:
+            parser.error(str(exc))
     protected = [args.checkpoint, *([args.config] if args.config else [])]
     if any(args.out.resolve() == p.resolve() for p in protected):
         parser.error('--out must not overwrite a checkpoint or its configuration')
@@ -45,6 +58,9 @@ def main(argv=None):
         image_size=int(config['image_size']), n_test_tiles=len(dataset),
         test=metrics,
     )
+    if args.quantum_damping_eval:
+        damping = tc.damping_eval(model, loader, args.device, evaluate_model, rates=damping_rates)
+        payload['damping_eval'] = tc.clean_damping_eval(damping)
     tc.atomic_write_json(payload, str(args.out))
     print(f'Wrote pooled and sensor-subset metrics to {args.out}')
     return payload
